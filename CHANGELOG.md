@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.5.0 - 2026-12-07
+
+- Make the env optional with one remote, add `deploy all`
+
 ## 4.4.5 - 2026-12-07
 
 - Provide a which shim for WP-CLI 3 on hosts without which
