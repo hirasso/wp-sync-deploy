@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.4.5 - 2026-12-07
+
+- Provide a which shim for WP-CLI 3 on hosts without which
+
 ## 4.4.4 - 2026-11-26
 
 - Don't preserve owner/group on deploy and rollback
