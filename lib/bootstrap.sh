@@ -5,22 +5,24 @@ set -o errexit
 set -o nounset
 set -o pipefail
 
-# Required positional arguments
-REMOTE_ENV="$1"
-
-# Parse --config option
-WP_SYNC_DEPLOY_CONFIG_FILE=""
-for arg in "$@"; do
-    case $arg in
-        --config=*) WP_SYNC_DEPLOY_CONFIG_FILE="${arg#*=}" ;;
-    esac
-done
+# The remote env: the first argument, or the only configured remote (see below)
+REMOTE_ENV=""
+[[ "${1:-}" =~ ^(production|staging)$ ]] && REMOTE_ENV="$1"
 
 # Deactivate a leftover maintenance mode, clean up the WP-CLI marker (see installRemoteWpCli), the ignore file, the rsync logs (see logLeftovers, saveAddedFiles), the vendor build (see buildVendor) and the SSH connection
 trap 'cleanupMaintenanceMode; rm -f "$WP_CLI_MARKER" "${IGNORE_FILE:-}" "${RSYNC_LOG:-}" "${VENDOR_RSYNC_LOG:-}" "${SNAPSHOT_LOG:-}" "${SNAPSHOT_VENDOR_LOG:-}"; rm -rf "${VENDOR_BUILD_DIR:-}"; closeSshConnection' EXIT
 
 # Load the config file
-loadConfigFile
+loadConfigFile "$@"
+
+# Default to the only configured remote. Prepend it to the arguments, so $1 is always the env
+if [ -z "$REMOTE_ENV" ]; then
+    CONFIGURED_REMOTES=$(getConfiguredRemotes)
+    [[ "$CONFIGURED_REMOTES" == *$'\n'* ]] && logError "Please provide the remote environment: ${BLUE}${CONFIGURED_REMOTES//$'\n'/ or }${NC}"
+    REMOTE_ENV="$CONFIGURED_REMOTES"
+    set -- "$REMOTE_ENV" "$@"
+    log "ℹ️  Remote: ${BOLD}$REMOTE_ENV${NORMAL} (the only one configured)"
+fi
 
 checkMinimumSelfVersion
 
@@ -81,9 +83,6 @@ staging)
     REMOTE_ENV_PREFIX="STAG_"
     ;;
 
-*)
-    logError "Please provide the remote environment (production or staging)"
-    ;;
 esac
 
 # Store the SSH command with the port for usage. All calls share one connection (see closeSshConnection)

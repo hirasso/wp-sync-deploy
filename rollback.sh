@@ -7,7 +7,7 @@
 # COMMANDS:
 #
 # Roll back the latest deploy. Run it again to go back one more deploy
-# `vendor/bin/wp-sync-deploy rollback <production|staging> [--yes]`
+# `vendor/bin/wp-sync-deploy rollback [production|staging] [--yes]`
 
 # The directory relative to the script
 SCRIPT_DIR=$(dirname "$(realpath "$0")")
@@ -15,13 +15,10 @@ SCRIPT_DIR=$(dirname "$(realpath "$0")")
 # Source files
 source "$SCRIPT_DIR/lib/functions.sh"
 
-# Will be displayed if no arguments are being provided
+# Will be displayed on invalid arguments
 USAGE_MESSAGE="Usage: https://github.com/hirasso/wp-sync-deploy#roll-back-a-deploy
 
-vendor/bin/wp-sync-deploy rollback <production|staging> [--yes]"
-
-# Exit early if we received no arguments
-[ $# -eq 0 ] && logError "$USAGE_MESSAGE"
+vendor/bin/wp-sync-deploy rollback [production|staging] [--yes]"
 
 source "$SCRIPT_DIR/lib/bootstrap.sh"
 

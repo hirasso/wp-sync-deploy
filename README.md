@@ -136,6 +136,9 @@ vendor/bin/wp-sync-deploy sync staging push
 vendor/bin/wp-sync-deploy sync <production|staging> backup
 ```
 
+> [!TIP]
+> With only one remote configured, the environment is optional for every command, e.g. `vendor/bin/wp-sync-deploy sync backup` or `vendor/bin/wp-sync-deploy deploy --dry-run`.
+
 > [!NOTE]
 > Pushing your local database is only possible to the staging server.
 
@@ -155,6 +158,9 @@ vendor/bin/wp-sync-deploy deploy staging
 
 # deploy without the confirmation prompt
 vendor/bin/wp-sync-deploy deploy production --yes
+
+# deploy to staging, then production (stops at the first failure)
+vendor/bin/wp-sync-deploy deploy all
 ```
 
 > [!WARNING]

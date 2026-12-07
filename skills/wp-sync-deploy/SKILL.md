@@ -87,6 +87,8 @@ Per-environment entry points in `package.json`, building assets before deploying
 "production:db:pull": "composer sync -- production"
 ```
 
+Only one remote configured → the environment is optional (`composer deploy -- --dry-run`). Existing loops over both environments (e.g. in a `justfile`) → replace with `deploy all`.
+
 Always `composer <script> -- <args>`: without `--`, composer silently drops options like `--dry-run` (→ a live deploy). With it, appended options pass through: `npm run production:deploy -- --dry-run`. No package.json (no build) → call composer directly: `composer deploy -- production --dry-run`.
 
 ## 5. Tasks file

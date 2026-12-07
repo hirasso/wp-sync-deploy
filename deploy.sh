@@ -7,10 +7,13 @@
 # COMMANDS:
 #
 # Deploy to production or staging
-# `vendor/bin/wp-sync-deploy deploy <production|staging>`
+# `vendor/bin/wp-sync-deploy deploy [production|staging]`
 #
 # Preview the deploy (dry run)
-# `vendor/bin/wp-sync-deploy deploy <production|staging> --dry-run`
+# `vendor/bin/wp-sync-deploy deploy [production|staging] --dry-run`
+#
+# Deploy to every configured remote, staging first
+# `vendor/bin/wp-sync-deploy deploy all`
 
 # The directory relative to the script
 SCRIPT_DIR=$(dirname "$(realpath "$0")")
@@ -18,13 +21,21 @@ SCRIPT_DIR=$(dirname "$(realpath "$0")")
 # Source files
 source "$SCRIPT_DIR/lib/functions.sh"
 
-# Will be displayed if no arguments are being provided
+# Will be displayed on invalid arguments
 USAGE_MESSAGE="Usage: https://github.com/hirasso/wp-sync-deploy#deploy-your-local-files-to-remote-environments
 
-vendor/bin/wp-sync-deploy deploy <production|staging> [--dry-run] [--yes]"
+vendor/bin/wp-sync-deploy deploy [production|staging|all] [--dry-run] [--yes]"
 
-# Exit early if we received no arguments
-[ $# -eq 0 ] && logError "$USAGE_MESSAGE"
+# Deploy to every configured remote, staging first. Stops at the first failure, so a broken deploy never reaches production
+if [[ "${1:-}" == "all" ]]; then
+    shift
+    loadConfigFile "$@"
+    for REMOTE_ENV in $(getConfiguredRemotes); do
+        log "🌐 ${BOLD}deploy $REMOTE_ENV${NORMAL}"
+        "$SCRIPT_DIR/deploy.sh" "$REMOTE_ENV" "$@" || exit
+    done
+    exit 0
+fi
 
 source "$SCRIPT_DIR/lib/bootstrap.sh"
 

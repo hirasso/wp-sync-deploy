@@ -50,3 +50,13 @@ setup_file() {
 
 	wait "$pid" || { cat "$log"; false; }
 }
+
+@test "backup without env uses the only configured remote" {
+	sed '/staging: new Remote(/,/),/d' "$LOCAL/wp-sync-deploy.config.php" >"$LOCAL/wp-sync-deploy.config.prod.php"
+	rm -f "$LOCAL"/prod.test-*.sql
+
+	run wsd sync backup --config=wp-sync-deploy.config.prod.php
+	rm "$LOCAL/wp-sync-deploy.config.prod.php"
+	[ "$status" -eq 0 ]
+	ls "$LOCAL"/prod.test-*.sql
+}

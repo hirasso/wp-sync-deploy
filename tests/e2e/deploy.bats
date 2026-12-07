@@ -71,3 +71,38 @@ THEME=public/content/themes/e2e
 	rm -r "$LOCAL/composer"
 	[ "$status" -eq 0 ]
 }
+
+@test "deploy defaults to the only configured remote" {
+	sed '/production: new Remote(/,/),/d' "$LOCAL/wp-sync-deploy.config.php" >"$LOCAL/wp-sync-deploy.config.staging.php"
+
+	run wsd deploy --dry-run --config=wp-sync-deploy.config.staging.php
+	rm "$LOCAL/wp-sync-deploy.config.staging.php"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"Remote: staging (the only one configured)"* ]]
+	[[ "$output" == *"Deploy preview to staging completed"* ]]
+}
+
+@test "deploy without env requires it if several remotes are configured" {
+	run wsd deploy --dry-run
+	[ "$status" -ne 0 ]
+	[[ "$output" == *"Please provide the remote environment: staging or production"* ]]
+}
+
+@test "deploy all stops at the first failure" {
+	echo all >"$LOCAL/$THEME/all.php"
+	commitLocal
+	asDeploy "rm /srv/staging/.allow-deployment"
+
+	run wsd deploy all --yes
+	asDeploy "touch /srv/staging/.allow-deployment"
+	[ "$status" -ne 0 ]
+	[ ! -e "/srv/prod/$THEME/all.php" ]
+}
+
+@test "deploy all deploys to staging, then production" {
+	run wsd deploy all --yes
+	[ "$status" -eq 0 ]
+	[ -e "/srv/staging/$THEME/all.php" ]
+	[ -e "/srv/prod/$THEME/all.php" ]
+	[[ "$output" == *"Deploy to staging completed"*"Deploy to production completed"* ]]
+}

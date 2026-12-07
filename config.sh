@@ -403,12 +403,12 @@ function validateConfig() {
 	for arg in "$@"; do
 		case $arg in
 		--local) LOCAL_ONLY=true ;;
-		--config=*) CONFIG_ARGS+=("$arg") WP_SYNC_DEPLOY_CONFIG_FILE="${arg#*=}" ;;
+		--config=*) CONFIG_ARGS+=("$arg") ;;
 		*) logError "$USAGE_MESSAGE" ;;
 		esac
 	done
 
-	loadConfigFile
+	loadConfigFile ${CONFIG_ARGS[@]+"${CONFIG_ARGS[@]}"}
 	logConfigSummary
 	logLine
 	validateLocal

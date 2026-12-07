@@ -45,16 +45,21 @@ function dd() {
 }
 
 # Load the wp-sync-deploy.config.php file
-# - if --config was provided, use that file
+# - if --config was provided in the arguments, use that file
 # - otherwise, find the closest wp-sync-deploy.config.php
 function loadConfigFile() {
+	local arg
+	CONFIG_FILE=""
+	for arg in "$@"; do
+		[[ "$arg" == --config=* ]] && CONFIG_FILE="${arg#*=}"
+	done
+
 	# Hard cut: the .env config was removed in 4.0.0
 	local LEGACY_FILE
 	for LEGACY_FILE in ".env.wp-sync-deploy" "wp-sync-deploy.env"; do
 		[ -n "$(findUp "$LEGACY_FILE" $SCRIPT_DIR)" ] && logError "${RED}$LEGACY_FILE${NC} is not supported anymore. Run ${GREEN}vendor/bin/wp-sync-deploy config init${NC} to migrate it to ${GREEN}wp-sync-deploy.config.php${NC}.\n   @see https://github.com/hirasso/wp-sync-deploy#upgrading-from-3x"
 	done
 
-	CONFIG_FILE="${WP_SYNC_DEPLOY_CONFIG_FILE:-}"
 	if [[ -n "$CONFIG_FILE" ]]; then
 		[ ! -e "$CONFIG_FILE" ] && logError "Config file not found: ${RED}$CONFIG_FILE${NC}"
 	else
@@ -65,6 +70,13 @@ function loadConfigFile() {
 	local VARS
 	VARS=$(php -d display_errors=stderr "$SCRIPT_DIR/lib/config.php" "$CONFIG_FILE") || logError "Invalid config file ${RED}$CONFIG_FILE${NC}"
 	eval "$VARS"
+}
+
+# Print the remotes defined in the config, one per line, staging first
+function getConfiguredRemotes() {
+	[ -n "${STAG_HOST+x}" ] && echo staging
+	[ -n "${PROD_HOST+x}" ] && echo production
+	return 0
 }
 
 # Normalize a path: trim trailing slashes
