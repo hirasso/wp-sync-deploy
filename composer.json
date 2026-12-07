@@ -22,5 +22,8 @@
             "Composer\\Config::disableProcessTimeout",
             "scripts/release.sh"
         ]
+    },
+    "require-dev": {
+        "php-stubs/wp-cli-stubs": "^3.0"
     }
 }

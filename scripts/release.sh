@@ -99,7 +99,7 @@ trap 'rm -f "$NOTES_FILE"' EXIT
 {
     echo "<!-- Release notes for $VERSION. Add a '### Breaking changes' section if needed. This line will be removed. -->"
     echo ""
-    git log --no-merges --format='- %s' "$PREVIOUS_TAG..HEAD"
+    git log --no-merges --invert-grep --grep='^Changelog: skip$' --format='- %s' "$PREVIOUS_TAG..HEAD"
 } >"$NOTES_FILE"
 NOTES_EDITOR="${VISUAL:-${EDITOR:-$(git var GIT_EDITOR)}}"
 # GUI editors like VS Code return immediately without --wait

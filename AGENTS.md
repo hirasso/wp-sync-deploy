@@ -45,6 +45,10 @@ This is [wp-sync-deploy](https://github.com/hirasso/wp-sync-deploy), a set of ba
 | `.github/workflows/e2e.yml` | Runs the e2e tests on every push |
 | `tmp/` | Throwaway scripts (gitignored) |
 
+## IDE
+
+- `composer install` adds WP-CLI and WordPress stubs (`require-dev`) for Intelephense
+
 ## Tests
 
 - `composer test` (`tests/e2e/run.sh [bats args]`) runs the bats tests in one Docker container that plays `local.test`, `staging.test` and `prod.test`, with SSH from user `dev` to `deploy` on localhost. Fixture project: `tests/e2e/fixture/`, setup: `tests/e2e/helpers.bash`
@@ -87,7 +91,7 @@ Triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human
 - no type: interactive menu with the computed versions. Options need `--`: `composer release -- major --minimum`, `--dry-run` releases nothing
 - `rc`: next release candidate of the next major version (e.g. `4.0.0-rc.4`). `major` promotes existing RCs to stable
 - only from `main`, clean working tree, `main` not behind `origin/main`, version newer than the latest stable tag
-- release notes are generated from commit subjects since the previous tag (stable: previous stable tag) and opened in `$VISUAL`/`$EDITOR`. So keep commit subjects readable
+- release notes are generated from commit subjects since the previous tag (stable: previous stable tag) and opened in `$VISUAL`/`$EDITOR`. So keep commit subjects readable. Commits irrelevant to users (dev tooling, tests, docs for agents) get a `Changelog: skip` trailer
 - stable: prepends the notes to `CHANGELOG.md` and commits `Release x.y.z`. RCs only get a GitHub pre-release
 - then tags, pushes `main` and the tag atomically and creates the GitHub release
 - for important releases (e.g. preventing data loss), bump `.minimum-version` to the new version (`--minimum`, or answer the prompt). Otherwise leave it, so upgrades stay optional

@@ -84,7 +84,7 @@ installWordPress() {
 # Copy wp-sync-deploy into the project. Not into `vendor/`, which the composer tests manage
 installPackage() {
 	mkdir -p "$LOCAL/packages"
-	rsync -a --exclude=.git --exclude=tests "$PACKAGE_DIR/" "$LOCAL/packages/wp-sync-deploy/"
+	rsync -a --exclude=.git --exclude=tests --exclude=/vendor "$PACKAGE_DIR/" "$LOCAL/packages/wp-sync-deploy/"
 }
 
 # Local project (a git repo pushed to its origin) and two remotes, as after a first deploy

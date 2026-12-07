@@ -3,3 +3,5 @@
 *.sql
 /tmp/*
 !/tmp/.gitkeep
+/vendor/
+/composer.lock
