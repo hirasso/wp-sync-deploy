@@ -20,7 +20,7 @@ This is [wp-sync-deploy](https://github.com/hirasso/wp-sync-deploy), a set of ba
 - remote commands only use the tools in `docs/adr/0001-minimal-remote-tools.md`. The e2e remote enforces it (`tests/e2e/docker/jailsh`)
 
 - WP-CLI is cached locally at `~/.cache/wp-sync-deploy/wp-cli.phar` (re-downloaded when older than a week) and uploaded to `~/.wp-sync-deploy/` on the remote, outside of the web root, once per run
-- `wpLocal` and `wpRemote` load `lib/wp-cli-setup.php` with `--require`: it hides PHP deprecation notices and swaps the WP-CLI logger, so WP-CLI logs like `logSuccess`/`logWarning`/`logError`
+- `wpLocal` and `wpRemote` load `lib/wp-cli-setup.php` with `--require`: it hides PHP deprecation notices and swaps the WP-CLI logger, so WP-CLI logs like `logSuccess`/`logWarning`/`logError`. Without `which` on the `PATH` (WP-CLI 3 needs it to find `mysqldump`), it prepends `bin/` next to itself with a `which` shim built on `command -v`
 - the tasks file is uploaded to `~/.wp-sync-deploy/` for each run and deleted afterwards
 - `new Composer()` builds `vendor` in a temp dir (`composer install --no-dev --optimize-autoloader`) and deploys that one
 - `log` prints its newline *before* the message, WP-CLI *after*. Add a `logLine` where WP-CLI output directly follows a `log`
@@ -35,7 +35,7 @@ This is [wp-sync-deploy](https://github.com/hirasso/wp-sync-deploy), a set of ba
 | `lib/functions.sh` | Shared functions |
 | `lib/config.php` | Prints `wp-sync-deploy.config.php` as shell variables |
 | `lib/migrate.php` | `config init\|migrate` |
-| `lib/wp-cli-setup.php` | WP-CLI `--require` (logger, notices) |
+| `lib/wp-cli-setup.php` | WP-CLI `--require` (logger, notices, `which` shim) |
 | `src/Config.php` | Config options and defaults |
 | `wp-sync-deploy.*.example.php` | Example config and tasks files |
 | `scripts/release.sh` | `composer release` |
