@@ -159,7 +159,7 @@ function migrateConfig(string $configFile, string $deployignore): void
     }
     // A repo at the root is detected without config
     if (getenv('GIT_DISABLED')) {
-        $config['git'] = 'false';
+        $config['git'] = 'null';
     } elseif ($git) {
         $config['git'] = instance('Git', $git);
         $uses[] = 'Git';

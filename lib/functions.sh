@@ -168,7 +168,7 @@ function logDryRunSummary() {
 function validateProductionBranch() {
 
 	if [[ -z "${GIT_DIR+x}" ]]; then
-		[[ "${GIT_CHECKS:-}" == "disabled" ]] && log "ℹ️  Skipping git checks (${BLUE}git: false${NC})"
+		[[ "${GIT_CHECKS:-}" == "disabled" ]] && log "ℹ️  Skipping git checks (${BLUE}git: null${NC})"
 		[[ "${GIT_CHECKS:-}" == "no-repo" ]] && log "ℹ️  Skipping git checks, the root dir is not in a git repo"
 		return
 	fi

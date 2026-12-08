@@ -311,9 +311,9 @@ function logConfigSummary() {
 	log "   local:      ${BLUE}$LOCAL_PROTOCOL://$LOCAL_HOST${NC} at $LOCAL_ROOT_DIR"
 	log "   paths:      core ${BLUE}$WP_CORE_DIR${NC}, content ${BLUE}$WP_CONTENT_DIR${NC}${PUBLIC_DIR:+, public ${BLUE}$PUBLIC_DIR${NC}}${ADDITIONAL_DIRS:+, additional ${BLUE}$ADDITIONAL_DIRS${NC}}"
 	if [ -n "${GIT_DIR+x}" ]; then
-		log "   git:        ${BLUE}${GIT_DIR:-.}${NC}, production branch ${BLUE}$PRODUCTION_BRANCH${NC}$([[ "$GIT_CHECKS" == "detected" ]] && echo " (detected)")"
+		log "   git:        ${BLUE}${GIT_DIR:-.}${NC}, production branch ${BLUE}$PRODUCTION_BRANCH${NC}"
 	else
-		log "   git:        ${BLUE}off${NC} ($([[ "$GIT_CHECKS" == "disabled" ]] && echo "git: false" || echo "no git repo"))"
+		log "   git:        ${BLUE}off${NC} ($([[ "$GIT_CHECKS" == "disabled" ]] && echo "git: null" || echo "no git repo"))"
 	fi
 	[ -n "${COMPOSER_DIR+x}" ] && log "   composer:   ${BLUE}${COMPOSER_DIR:-.}${NC}, vendor deployed without dev dependencies"
 

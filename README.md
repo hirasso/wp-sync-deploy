@@ -78,7 +78,7 @@ vendor/bin/wp-sync-deploy config init
 
 (`vendor/bin/wp-sync-deploy setup` still works as an alias.) It detects your local WordPress setup (URL, root, core, content and public dirs, git repo, composer) through WP-CLI, asks for your remote servers with the detected values as defaults, writes the config and validates it.
 
-With `-n` (`--no-interaction`, also used automatically without a terminal), it writes the detected local values and placeholders for the remote server without asking.
+With `-n` (`--no-interaction`, also used automatically without a terminal), it writes the detected local values and `production: null` without asking.
 
 You should now have these two files in your working directory:
 
@@ -168,7 +168,7 @@ vendor/bin/wp-sync-deploy deploy all
 
 Before deploying, wp-sync-deploy asks for confirmation if the remote WordPress version is newer than the local one (e.g. after a security update applied on the server). The same goes for plugins and themes that are newer at the remote or missing locally (e.g. after an update or install via wp-admin), as the deploy would downgrade or remove them.
 
-If your root dir is in a git repo, deploys to production also ask for confirmation on a branch other than `master` or `main` and on uncommitted or unpushed changes. Configure this with `git: new Git(dir: …, productionBranch: …)` (e.g. if your repo is your theme), or disable it with `git: false`.
+If your root dir is in a git repo, deploys to production also ask for confirmation on a branch other than `master` or `main` and on uncommitted or unpushed changes. Configure this with `git: new Git(dir: …, productionBranch: …)` (e.g. if your repo is your theme), or disable it with `git: null`.
 
 A `--dry-run` never asks for confirmation. Instead, it lists everything a live deploy will ask about at the end.
 
@@ -319,6 +319,7 @@ Ignored files are never deleted on the remote, with one exception: when you remo
 5.0.0 contains breaking changes. `config validate` points you to each of them:
 
 - **`production` is required.** Add `production: null` if your project has no production server (yet)
+- **`git: null` disables the git checks**, replacing `git: false`
 - **`favicon.ico` isn't deployed implicitly anymore.** Add it to `paths: new Paths(additional: ['public/favicon.ico'])` (relative to your root dir). `additional` accepts files and directories
 
 ## Upgrading from 3.x

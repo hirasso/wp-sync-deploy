@@ -13,6 +13,8 @@ function getUpgradeHint(Throwable $e): string
     return match (true) {
         $e instanceof ArgumentCountError && str_contains($e->getMessage(), 'Config::__construct()')
             => 'Since 5.0, production is required: production: new Remote(…), or production: null if there is none',
+        $e instanceof TypeError && str_contains($e->getMessage(), '($git)') && str_contains($e->getMessage(), 'false given')
+            => 'Since 5.0, git: null disables the git checks',
         default => '',
     };
 }

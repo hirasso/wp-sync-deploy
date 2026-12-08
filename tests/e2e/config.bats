@@ -75,6 +75,21 @@ teardown() {
 	[[ "$output" == *"No remote configured"* ]]
 }
 
+@test "git: null disables the git checks" {
+	configVariant 's|^);|    git: null,\n);|'
+	run wsd deploy production --dry-run --config=wp-sync-deploy.config.variant.php
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"Skipping git checks (git: null)"* ]]
+	[[ "$output" != *"Your git repo differs"* ]]
+}
+
+@test "git: false explains the upgrade" {
+	configVariant 's|^);|    git: false,\n);|'
+	run wsd config validate --local --config=wp-sync-deploy.config.variant.php
+	[ "$status" -ne 0 ]
+	[[ "$output" == *"git: null disables the git checks"* ]]
+}
+
 @test "commands for a remote set to null fail" {
 	configVariant "$NO_PRODUCTION"
 	run wsd sync production --config=wp-sync-deploy.config.variant.php

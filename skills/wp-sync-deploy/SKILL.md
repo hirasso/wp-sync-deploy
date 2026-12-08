@@ -1,9 +1,9 @@
 ---
 name: wp-sync-deploy
-description: Set up hirasso/wp-sync-deploy (database sync + rsync deploy for WordPress) in a project, or upgrade it from 2.x/3.x to 4.x. Use when the user wants to install, set up, configure or upgrade wp-sync-deploy, adds `hirasso/wp-sync-deploy` to composer.json, or a SessionStart hook reports an outdated version.
+description: Set up hirasso/wp-sync-deploy (database sync + rsync deploy for WordPress) in a project, or upgrade it from 2.x/3.x/4.x to 5.x. Use when the user wants to install, set up, configure or upgrade wp-sync-deploy, adds `hirasso/wp-sync-deploy` to composer.json, or a SessionStart hook reports an outdated version.
 ---
 
-# wp-sync-deploy setup (4.x)
+# wp-sync-deploy setup (5.x)
 
 Source of truth for options: `vendor/hirasso/wp-sync-deploy/README.md`, `wp-sync-deploy.config.example.php` and `src/Config.php` (constructor signatures). Read them first; they may have changed.
 
@@ -17,7 +17,7 @@ If the project has a `.ddev/` folder, wp-sync-deploy always runs inside the web 
 
 ## 1. Install
 
-- Always a dev dependency: `composer require --dev hirasso/wp-sync-deploy` (pre-release: `:^4.0@rc`). Already in `require` → `composer remove --no-update` it first, then require with `--dev`.
+- Always a dev dependency: `composer require --dev hirasso/wp-sync-deploy` (pre-release: `:^5.0@rc`). Already in `require` → `composer remove --no-update` it first, then require with `--dev`.
 - Local PHP ≥ 8.2 and GNU `rsync` (not macOS openrsync) must exist. The remote SSH home dir must be writable. wp-sync-deploy brings its own WP-CLI, locally and remotely.
 
 ## 2. Setup
@@ -36,7 +36,7 @@ Returns a typed `Hirasso\WPSyncDeploy\Config`. Keep the example's docblock and i
 
 - `local`: `url` from `WP_HOME`/`WP_HOME_DEV` in `wp-config.php` (DDEV: see [DDEV projects](#ddev-projects)). `rootDir` = WP root, relative to the config file via `__DIR__` / `dirname(__DIR__, n)`, never a hardcoded absolute path.
 - `paths`: `wpContent`/`wpCore`/`public` relative to `rootDir` (verify with `ls`); omit `public` if empty. Bedrock: `config/` lives outside the WordPress folders → `additional: ['config']`. A `wp-cli.yml` in `rootDir` always goes into `additional` too, without asking (remote WP-CLI needs the same `path`, `skip-plugins` etc.). Always look for a migrations setup (e.g. `database/migrations/`, run by a WP-CLI command like `wp db-migrations run` in the tasks file) and add its directory to `additional`, without asking. Bedrock (`<public>/wp-config.php` only requires `vendor/autoload.php` and `config/config.php`, no secrets): add `<public>/wp-config.php` to `additional` too, without asking, so the server never keeps a stale or legacy one. A remote `.env` that isn't adapted then fails the site loudly, which is intended. Legacy `wp-config.php` with credentials: never deploy it. `<public>/favicon.ico` exists → add it to `additional`, without asking.
-- `git`: the checks are on by default if `rootDir` is in a git repo. Add `new Git()` only for a repo below `rootDir` (`dir`, e.g. the theme) or another production branch. `git: false` disables them: only on the user's request.
+- `git`: the checks are on by default if `rootDir` is in a git repo. Add `new Git()` only for a repo below `rootDir` (`dir`, e.g. the theme) or another production branch. `git: null` disables them: only on the user's request.
 - `composer`: add `new Composer()` if the deployed code loads composer packages (root `vendor`, or a theme/plugin requiring its own `vendor/autoload.php`). `dir` = location of `composer.json` relative to `rootDir` (omit if it is the root). The vendor dir is then built without dev dependencies and deployed in full, exempt from all ignore rules (see README's Composer dependencies section). Never put `vendor` in `additional` then. Deploys ask for confirmation if the vendor dir in the root or git repo contains dev packages (third-party plugin vendors aren't checked). `config validate` warns about runtime packages without `composer:`.
 - Remotes: ask the user for SSH (`user@host`, port), absolute web root, PHP binary, and which remotes exist. `production` is required, `staging` optional. No production remote yet (also a migrated `example.com` placeholder) → `production: null`; a missing staging is omitted. No server at all yet is valid too (`sync`/`deploy` then stop with "No remote configured"). Omit arguments that equal the defaults.
 - `ignore`: extra deploy ignores go into `ignore: new Ignore(patterns: [...])`: explicit, one place for everything deploy-related. `export-ignore` in `.gitattributes` changes deploys silently as a side effect of an archive setting; use it only for themes/plugins that are also distributed as an archive (zip, `git archive`, wp.org), where "not in the zip" and "not deployed" mean the same.
@@ -54,6 +54,7 @@ Returns a typed `Hirasso\WPSyncDeploy\Config`. Keep the example's docblock and i
 - `composer require --dev hirasso/wp-sync-deploy:^5.0` (pre-release: `:^5.0@rc`), then run `config validate --local` and fix what it reports. Breaking changes: README's "Upgrading from 4.x" section.
 - `<public>/favicon.ico` exists → add it to `additional`.
 - No `production:` in the config → `production: null`.
+- `git: false` → `git: null`.
 
 ## Upgrading from 2.x
 
