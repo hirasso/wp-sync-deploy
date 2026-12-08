@@ -177,7 +177,7 @@ final readonly class Paths
      * @param string $wpContent The WordPress content directory, e.g. 'web/app'
      * @param string $wpCore The WordPress core directory, e.g. 'web/wp'
      * @param string $public The public web root, e.g. 'web' (optional)
-     * @param string[] $additional Additional directories to deploy, e.g. ['vendor', 'config'] (optional)
+     * @param string[] $additional Additional files and directories to deploy, e.g. ['config', 'web/favicon.ico'] (optional)
      */
     public function __construct(
         public string $wpContent,

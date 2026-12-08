@@ -38,6 +38,20 @@ THEME=public/content/themes/e2e
 	[ "$(httpStatus http://staging.test/post-on-staging/)" = 200 ]
 }
 
+@test "deploy includes favicon.ico only if listed in additional" {
+	echo icon >"$LOCAL/public/favicon.ico"
+	sed "s|additional: \['wp-cli.yml'\]|additional: ['wp-cli.yml', 'public/favicon.ico']|" "$LOCAL/wp-sync-deploy.config.php" >"$LOCAL/wp-sync-deploy.config.favicon.php"
+
+	run wsd deploy staging --yes
+	[ "$status" -eq 0 ]
+	[ ! -e /srv/staging/public/favicon.ico ]
+
+	run wsd deploy staging --yes --config=wp-sync-deploy.config.favicon.php
+	rm "$LOCAL/public/favicon.ico" "$LOCAL/wp-sync-deploy.config.favicon.php"
+	[ "$status" -eq 0 ]
+	[ -e /srv/staging/public/favicon.ico ]
+}
+
 @test "deploy removes legacy WP-CLI phars from the web root" {
 	asDeploy "touch /srv/staging/public/wp-cli-0123456789.phar /srv/staging/public/wp-cli-abcdef0123.phar"
 	run wsd deploy staging --yes

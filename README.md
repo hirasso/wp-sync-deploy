@@ -314,6 +314,12 @@ Files marked as `export-ignore` in `.gitattributes` files inside your themes and
 
 Ignored files are never deleted on the remote, with one exception: when you remove a folder locally, its remote copy is deleted together with any files matched by the defaults or `export-ignore` (e.g. a leftover `.htaccess` or `node_modules`). Files matched by your own `patterns` are never touched, so they keep such a folder alive. Don't add catch-alls like `.*` there. Folders that can't be deleted are listed at the end of each deploy.
 
+## Upgrading from 4.x
+
+5.0.0 contains breaking changes. `config validate` points you to each of them:
+
+- **`favicon.ico` isn't deployed implicitly anymore.** Add it to `paths: new Paths(additional: ['public/favicon.ico'])` (relative to your root dir). `additional` accepts files and directories
+
 ## Upgrading from 3.x
 
 4.0.0 contains breaking changes. Most of them are migrated automatically:

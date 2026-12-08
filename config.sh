@@ -156,7 +156,10 @@ function writeConfig() (
 	[ -n "${PUBLIC_DIR+x}" ] && PUBLIC="${PUBLIC_DIR:-.}" || PUBLIC=$(relativeTo "$PUBLIC" "$LOCAL_ROOT_DIR")
 	PUBLIC=$(askUnlessSetByUser PUBLIC_DIR "Public dir, relative to the root dir" "$PUBLIC")
 	export PUBLIC_DIR="${PUBLIC#.}"
-	export ADDITIONAL_DIRS=$(askUnlessSetByUser ADDITIONAL_DIRS "Additional dirs to deploy, space separated" "$(echo " ${ADDITIONAL_DIRS:-} " | sed 's/ vendor / /' | xargs)")
+	local ADDITIONAL=$(echo " ${ADDITIONAL_DIRS:-} " | sed 's/ vendor / /' | xargs)
+	local FAVICON="${PUBLIC_DIR:+$PUBLIC_DIR/}favicon.ico"
+	[ -f "$LOCAL_ROOT_DIR/$FAVICON" ] && [[ " $ADDITIONAL " != *" $FAVICON "* ]] && ADDITIONAL=$(echo "$ADDITIONAL $FAVICON" | xargs)
+	export ADDITIONAL_DIRS=$(askUnlessSetByUser ADDITIONAL_DIRS "Additional files and dirs to deploy, space separated" "$ADDITIONAL")
 
 	local DETECTED_GIT="$GIT"
 	[ -n "$GIT" ] && GIT=$(askUnlessSetByUser GIT_DIR "Git repo, relative to the root dir (- disables the git checks)" "$GIT")
@@ -356,6 +359,10 @@ function validateLocal() {
 	for DIR in ${ADDITIONAL_DIRS:-}; do
 		check "Additional path ${BLUE}$DIR${NC}" test -e "$LOCAL_ROOT_DIR/$DIR"
 	done
+
+	# Deployed implicitly until 5.0
+	local FAVICON="${PUBLIC_DIR:+$PUBLIC_DIR/}favicon.ico"
+	[ -f "$LOCAL_ROOT_DIR/$FAVICON" ] && [[ " ${ADDITIONAL_DIRS:-} " != *" $FAVICON "* ]] && logWarning "${BLUE}$FAVICON${NC} isn't deployed. Add it to ${BLUE}paths: new Paths(additional: […])${NC} if it should be"
 
 	[ -n "${GIT_DIR+x}" ] && check "Git repo ${BLUE}${GIT_DIR:-.}${NC}" git -C "$LOCAL_ROOT_DIR/$GIT_DIR" rev-parse
 	[ -n "${COMPOSER_DIR+x}" ] && check "Composer ${BLUE}${COMPOSER_DIR:-.}/composer.json${NC}" test -f "$LOCAL_ROOT_DIR/$COMPOSER_DIR/composer.json"
