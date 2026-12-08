@@ -79,6 +79,11 @@ function getConfiguredRemotes() {
 	return 0
 }
 
+# Exit if the config has no remote, e.g. `production: null` without staging
+function requireRemote() {
+	[ -n "$(getConfiguredRemotes)" ] || logError "No remote configured in ${BLUE}$CONFIG_FILE${NC}. Add ${BLUE}production: new Remote(…)${NC} or ${BLUE}staging: new Remote(…)${NC}"
+}
+
 # Normalize a path: trim trailing slashes
 function normalizePath() {
   local path="${1:-}"

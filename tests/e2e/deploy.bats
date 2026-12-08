@@ -87,7 +87,8 @@ THEME=public/content/themes/e2e
 }
 
 @test "deploy defaults to the only configured remote" {
-	sed '/production: new Remote(/,/),/d' "$LOCAL/wp-sync-deploy.config.php" >"$LOCAL/wp-sync-deploy.config.staging.php"
+	sed '/production: new Remote(/,/),/c\
+    production: null,' "$LOCAL/wp-sync-deploy.config.php" >"$LOCAL/wp-sync-deploy.config.staging.php"
 
 	run wsd deploy --dry-run --config=wp-sync-deploy.config.staging.php
 	rm "$LOCAL/wp-sync-deploy.config.staging.php"

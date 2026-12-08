@@ -30,6 +30,7 @@ vendor/bin/wp-sync-deploy deploy [production|staging|all] [--dry-run] [--yes]"
 if [[ "${1:-}" == "all" ]]; then
     shift
     loadConfigFile "$@"
+    requireRemote
     for REMOTE_ENV in $(getConfiguredRemotes); do
         log "🌐 ${BOLD}deploy $REMOTE_ENV${NORMAL}"
         "$SCRIPT_DIR/deploy.sh" "$REMOTE_ENV" "$@" || exit

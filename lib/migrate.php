@@ -64,6 +64,7 @@ function instance(string $class, array $args): string
 /** Render a remote from the variables with the given prefix */
 function remote(string $prefix, array &$uses, array &$notes): string
 {
+    $uses[] = 'Remote';
     $args = [
         'url' => export(env("{$prefix}PROTOCOL") . '://' . env("{$prefix}HOST")),
         'ssh' => export(env("{$prefix}SSH")),
@@ -110,7 +111,7 @@ function deployignorePatterns(string $file): array
 function migrateConfig(string $configFile, string $deployignore): void
 {
     $configDir = dirname($configFile);
-    $uses = ['Config', 'Local', 'Paths', 'Remote'];
+    $uses = ['Config', 'Local', 'Paths'];
     $notes = [];
 
     $local = [
@@ -142,9 +143,7 @@ function migrateConfig(string $configFile, string $deployignore): void
         'paths' => instance('Paths', $paths),
     ];
 
-    if (env('PROD_HOST') !== '') {
-        $config['production'] = remote('PROD_', $uses, $notes);
-    }
+    $config['production'] = env('PROD_HOST') !== '' ? remote('PROD_', $uses, $notes) : 'null';
 
     if (env('STAG_HOST') !== '') {
         $config['staging'] = remote('STAG_', $uses, $notes);
@@ -181,6 +180,7 @@ function migrateConfig(string $configFile, string $deployignore): void
         $uses[] = 'Ignore';
     }
 
+    $uses = array_unique($uses);
     sort($uses);
     $body = args($config, "    ");
     $imports = implode("\n", array_map(fn ($use) => "use Hirasso\\WPSyncDeploy\\$use;", $uses));

@@ -8,11 +8,29 @@ setup_file() {
 
 # Write a variant of the fixture config, edited with sed
 configVariant() {
-	sed "$1" "$LOCAL/wp-sync-deploy.config.php" >"$LOCAL/wp-sync-deploy.config.variant.php"
+	sed "$@" "$LOCAL/wp-sync-deploy.config.php" >"$LOCAL/wp-sync-deploy.config.variant.php"
 }
+
+NO_PRODUCTION='/production: new Remote(/,/),/c\
+    production: null,'
+NO_STAGING='/staging: new Remote(/,/),/d'
 
 teardown() {
 	rm -f "$LOCAL/wp-sync-deploy.config.variant.php" "$LOCAL/public/favicon.ico"
+	git -C "$LOCAL" checkout -q wp-sync-deploy.config.php
+}
+
+@test "init -n writes production: null and lists favicon.ico" {
+	echo icon >"$LOCAL/public/favicon.ico"
+	rm "$LOCAL/wp-sync-deploy.config.php"
+
+	run wsd config init -n
+	[ "$status" -eq 0 ]
+	grep -q "production: null," "$LOCAL/wp-sync-deploy.config.php"
+	grep -q "'public/favicon.ico'" "$LOCAL/wp-sync-deploy.config.php"
+
+	run wsd config validate --local
+	[ "$status" -eq 0 ]
 }
 
 @test "validate passes with the fixture config" {
@@ -31,4 +49,35 @@ teardown() {
 	run wsd config validate --local --config=wp-sync-deploy.config.variant.php
 	[ "$status" -eq 0 ]
 	[[ "$output" != *"isn't deployed"* ]]
+}
+
+@test "a config without production explains the upgrade" {
+	configVariant '/production: new Remote(/,/),/d'
+	run wsd config validate --local --config=wp-sync-deploy.config.variant.php
+	[ "$status" -ne 0 ]
+	[[ "$output" == *"production: null if there is none"* ]]
+}
+
+@test "a config without remotes is valid, but can't deploy or sync" {
+	configVariant -e "$NO_PRODUCTION" -e "$NO_STAGING"
+
+	run wsd config validate --config=wp-sync-deploy.config.variant.php
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"No remote configured"* ]]
+	[[ "$output" == *"The config is valid"* ]]
+
+	run wsd deploy --dry-run --config=wp-sync-deploy.config.variant.php
+	[ "$status" -ne 0 ]
+	[[ "$output" == *"No remote configured"* ]]
+
+	run wsd deploy all --dry-run --config=wp-sync-deploy.config.variant.php
+	[ "$status" -ne 0 ]
+	[[ "$output" == *"No remote configured"* ]]
+}
+
+@test "commands for a remote set to null fail" {
+	configVariant "$NO_PRODUCTION"
+	run wsd sync production --config=wp-sync-deploy.config.variant.php
+	[ "$status" -ne 0 ]
+	[[ "$output" == *"No production remote configured"* ]]
 }

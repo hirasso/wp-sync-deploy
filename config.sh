@@ -169,8 +169,9 @@ function writeConfig() (
 	COMPOSER=$(ask "Composer dir to deploy vendor from, without dev dependencies" "$COMPOSER")
 	[ -n "$COMPOSER" ] && export COMPOSER_DIR="${COMPOSER#.}"
 
+	# Without a production of its own, -n writes `production: null`
 	local ADD_PROD=y
-	[[ -n "${STAG_HOST:-}" && "$STAG_HOST" != "$(legacyExampleValue STAG_HOST)" && ( -z "${PROD_HOST:-}" || "$PROD_HOST" == "$(legacyExampleValue PROD_HOST)" ) ]] && ADD_PROD=n
+	[[ -z "${PROD_HOST:-}" || "$PROD_HOST" == "$(legacyExampleValue PROD_HOST)" ]] && [[ "$INTERACTIVE" != true || -n "${STAG_HOST:-}" && "$STAG_HOST" != "$(legacyExampleValue STAG_HOST)" ]] && ADD_PROD=n
 	if [[ $(askUnlessSetByUser PROD_HOST "Add a production environment? (y/n)" "$ADD_PROD") == "y" ]]; then
 		askRemote production PROD_ https://example.com username@example.com /absolute/path/to/production/root
 	else
@@ -181,7 +182,6 @@ function writeConfig() (
 	else
 		unset STAG_HOST
 	fi
-	[ -z "${PROD_HOST+x}${STAG_HOST+x}" ] && logError "Define at least one remote: production or staging"
 
 	php "$SCRIPT_DIR/lib/migrate.php" config "$FILE" "$DEPLOYIGNORE" >"$FILE.tmp" 2>"$FILE.notes" && mv "$FILE.tmp" "$FILE"
 	while IFS= read -r NOTE; do
@@ -421,6 +421,7 @@ function validateConfig() {
 	validateLocal
 
 	if [[ "$LOCAL_ONLY" != true ]]; then
+		[ -z "$(getConfiguredRemotes)" ] && logLine && log "ℹ️  No remote configured"
 		local ENV
 		for ENV in production staging; do
 			local HOST_VAR="PROD_HOST"

@@ -256,7 +256,7 @@ WordPress sites stay online during a deploy. If a migration in your tasks breaks
 
 wp-sync-deploy is configured through a `wp-sync-deploy.config.php` file returning a typed `Hirasso\WPSyncDeploy\Config` object. Your IDE will autocomplete and document all options. Have a look at the [example file](wp-sync-deploy.config.example.php).
 
-The remotes `production` and `staging` are both optional, but you need at least one of them.
+`production` is required: `production: new Remote(…)`, or `production: null` if there is none (yet). `staging` is optional. Without any remote, `config validate` checks your local setup, and `sync` and `deploy` stop with an error.
 
 The file is meant to be **committed**. For secrets like HTTP auth credentials, use environment variables exported in your shell:
 
@@ -318,6 +318,7 @@ Ignored files are never deleted on the remote, with one exception: when you remo
 
 5.0.0 contains breaking changes. `config validate` points you to each of them:
 
+- **`production` is required.** Add `production: null` if your project has no production server (yet)
 - **`favicon.ico` isn't deployed implicitly anymore.** Add it to `paths: new Paths(additional: ['public/favicon.ico'])` (relative to your root dir). `additional` accepts files and directories
 
 ## Upgrading from 3.x

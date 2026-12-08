@@ -28,7 +28,7 @@ Run from the directory holding `composer.json` (config and tasks files are found
 vendor/bin/wp-sync-deploy config init -n
 ```
 
-Creates `wp-sync-deploy.tasks.php` and `wp-sync-deploy.config.php` with the local values detected from WordPress and placeholders for `production` (keeps existing files). Without `-n`, it asks interactively, so it's better suited for the user.
+Creates `wp-sync-deploy.tasks.php` and `wp-sync-deploy.config.php` with the local values detected from WordPress and `production: null` (keeps existing files). Without `-n`, it asks interactively, so it's better suited for the user.
 
 ## 3. Configure `wp-sync-deploy.config.php`
 
@@ -38,7 +38,7 @@ Returns a typed `Hirasso\WPSyncDeploy\Config`. Keep the example's docblock and i
 - `paths`: `wpContent`/`wpCore`/`public` relative to `rootDir` (verify with `ls`); omit `public` if empty. Bedrock: `config/` lives outside the WordPress folders → `additional: ['config']`. A `wp-cli.yml` in `rootDir` always goes into `additional` too, without asking (remote WP-CLI needs the same `path`, `skip-plugins` etc.). Always look for a migrations setup (e.g. `database/migrations/`, run by a WP-CLI command like `wp db-migrations run` in the tasks file) and add its directory to `additional`, without asking. Bedrock (`<public>/wp-config.php` only requires `vendor/autoload.php` and `config/config.php`, no secrets): add `<public>/wp-config.php` to `additional` too, without asking, so the server never keeps a stale or legacy one. A remote `.env` that isn't adapted then fails the site loudly, which is intended. Legacy `wp-config.php` with credentials: never deploy it. `<public>/favicon.ico` exists → add it to `additional`, without asking.
 - `git`: the checks are on by default if `rootDir` is in a git repo. Add `new Git()` only for a repo below `rootDir` (`dir`, e.g. the theme) or another production branch. `git: false` disables them: only on the user's request.
 - `composer`: add `new Composer()` if the deployed code loads composer packages (root `vendor`, or a theme/plugin requiring its own `vendor/autoload.php`). `dir` = location of `composer.json` relative to `rootDir` (omit if it is the root). The vendor dir is then built without dev dependencies and deployed in full, exempt from all ignore rules (see README's Composer dependencies section). Never put `vendor` in `additional` then. Deploys ask for confirmation if the vendor dir in the root or git repo contains dev packages (third-party plugin vendors aren't checked). `config validate` warns about runtime packages without `composer:`.
-- Remotes: ask the user for SSH (`user@host`, port), absolute web root, PHP binary, and which remotes exist. Both `production` and `staging` are optional, at least one is required. No production remote yet (also a migrated `example.com` placeholder) → `production: null`, so it's visibly not set up yet; a missing staging is omitted. No server at all yet (user's decision) → `production: null` and `staging: null`: every command then stops with "Define at least one remote", which is intended (see https://github.com/hirasso/wp-sync-deploy/issues/17). Omit arguments that equal the defaults.
+- Remotes: ask the user for SSH (`user@host`, port), absolute web root, PHP binary, and which remotes exist. `production` is required, `staging` optional. No production remote yet (also a migrated `example.com` placeholder) → `production: null`; a missing staging is omitted. No server at all yet is valid too (`sync`/`deploy` then stop with "No remote configured"). Omit arguments that equal the defaults.
 - `ignore`: extra deploy ignores go into `ignore: new Ignore(patterns: [...])`: explicit, one place for everything deploy-related. `export-ignore` in `.gitattributes` changes deploys silently as a side effect of an archive setting; use it only for themes/plugins that are also distributed as an archive (zip, `git archive`, wp.org), where "not in the zip" and "not deployed" mean the same.
   - Patterns are relative to `rootDir` and unanchored; `*` doesn't cross `/`, so `content/themes/x/*.md` only matches the theme root. Unlike the defaults, they keep locally removed folders alive on the remote, so no catch-alls like `.*`.
   - Repeated paths: define e.g. `$theme = 'content/themes/my-theme';` above `return new Config(...)` and reuse it in `git`, `composer` and the patterns.
@@ -53,6 +53,7 @@ Returns a typed `Hirasso\WPSyncDeploy\Config`. Keep the example's docblock and i
 
 - `composer require --dev hirasso/wp-sync-deploy:^5.0` (pre-release: `:^5.0@rc`), then run `config validate --local` and fix what it reports. Breaking changes: README's "Upgrading from 4.x" section.
 - `<public>/favicon.ico` exists → add it to `additional`.
+- No `production:` in the config → `production: null`.
 
 ## Upgrading from 2.x
 

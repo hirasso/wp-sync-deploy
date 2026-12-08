@@ -14,6 +14,7 @@ trap 'cleanupMaintenanceMode; rm -f "$WP_CLI_MARKER" "${IGNORE_FILE:-}" "${RSYNC
 
 # Load the config file
 loadConfigFile "$@"
+requireRemote
 
 # Default to the only configured remote. Prepend it to the arguments, so $1 is always the env
 if [ -z "$REMOTE_ENV" ]; then
@@ -56,7 +57,7 @@ PRODUCTION_BRANCH="${PRODUCTION_BRANCH:-master|main}"
 case $REMOTE_ENV in
 
 production)
-    [ -z "${PROD_HOST+x}" ] && logError "No production environment defined in ${BLUE}$CONFIG_FILE${NC}"
+    [ -z "${PROD_HOST+x}" ] && logError "No production remote configured in ${BLUE}$CONFIG_FILE${NC}"
     REMOTE_HOST=$(trimWhitespace "$PROD_HOST")
     REMOTE_PROTOCOL=$(trimWhitespace "$PROD_PROTOCOL")
     REMOTE_HTTP_AUTH=$(trimWhitespace "${PROD_HTTP_AUTH:-}")
@@ -70,7 +71,7 @@ production)
     ;;
 
 staging)
-    [ -z "${STAG_HOST+x}" ] && logError "No staging environment defined in ${BLUE}$CONFIG_FILE${NC}"
+    [ -z "${STAG_HOST+x}" ] && logError "No staging remote configured in ${BLUE}$CONFIG_FILE${NC}"
     REMOTE_HOST=$(trimWhitespace "$STAG_HOST")
     REMOTE_PROTOCOL=$(trimWhitespace "$STAG_PROTOCOL")
     REMOTE_HTTP_AUTH=$(trimWhitespace "${STAG_HTTP_AUTH:-}")

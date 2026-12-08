@@ -7,10 +7,21 @@
 
 require_once dirname(__DIR__) . '/src/Config.php';
 
+/** Upgrade hints for configs written for older versions */
+function getUpgradeHint(Throwable $e): string
+{
+    return match (true) {
+        $e instanceof ArgumentCountError && str_contains($e->getMessage(), 'Config::__construct()')
+            => 'Since 5.0, production is required: production: new Remote(…), or production: null if there is none',
+        default => '',
+    };
+}
+
 try {
     $config = require $argv[1];
 } catch (Throwable $e) {
-    fwrite(STDERR, $e->getMessage() . PHP_EOL);
+    $hint = getUpgradeHint($e);
+    fwrite(STDERR, $e->getMessage() . PHP_EOL . ($hint ? $hint . PHP_EOL : ''));
     exit(1);
 }
 
