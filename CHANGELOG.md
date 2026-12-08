@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.0 - 2026-12-08
+
+- **Breaking**: Disable the git checks with `git: null` instead of `git: false`
+- **Breaking**: equire `production` in the config, `production: null` if there is none
+- **Breaking**: Don't deploy `favicon.ico` implicitly
+- **Feature**: Show the time in the final deploy message
+- **Fix**: deploys exiting silently with disabled git checks
+
 ## 4.5.0 - 2026-12-07
 
 - Make the env optional with one remote, add `deploy all`
