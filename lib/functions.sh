@@ -145,6 +145,7 @@ function confirmDeploy() {
 		return 0
 	fi
 
+	logLine
 	read -r -p " Deploy anyway? [y/n] " PROMPT_RESPONSE
 	if [[ "$PROMPT_RESPONSE" != "y" ]]; then
 		log "❌ Deploy to $PRETTY_REMOTE_ENV canceled"
@@ -243,6 +244,7 @@ function checkMinimumSelfVersion() {
 	logWarning "${BOLD}${RED}Important update:${NC} wp-sync-deploy $installed is outdated, please update to $minimum or later"
 	log "   ${BLUE}composer update hirasso/wp-sync-deploy${NC}"
 	log "   https://github.com/hirasso/wp-sync-deploy/releases"
+	logLine
 	read -r -p " Continue anyway? [y/n] " PROMPT_RESPONSE
 	[[ "$PROMPT_RESPONSE" == "y" ]] || exit 1
 }
@@ -1156,6 +1158,7 @@ function offerRollback() {
 	if [[ "$SKIP_CONFIRM" == true ]]; then
 		log "⏪ Rolling back automatically (${BLUE}--yes${NC}) ..."
 	else
+		logLine
 		read -r -p " Roll back now? [y/n] " PROMPT_RESPONSE
 		[[ "$PROMPT_RESPONSE" != "y" ]] && exit 1
 		SKIP_CONFIRM=true
