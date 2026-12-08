@@ -202,7 +202,7 @@ run)
   pruneSnapshots
 
   logLine
-  logSuccess "Done! Be sure to check if everything works as expected on your $PRETTY_REMOTE_ENV site:"
+  logSuccess "Deployed to $PRETTY_REMOTE_ENV at ${GREEN}$(date +%H:%M:%S)${NC}. Have a look:"
   log "\n${GREEN}$REMOTE_PROTOCOL://$REMOTE_HOST${NC}"
   log ""
   ;;

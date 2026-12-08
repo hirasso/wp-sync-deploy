@@ -25,6 +25,7 @@ THEME=public/content/themes/e2e
 	run wsd deploy staging --yes
 	[ "$status" -eq 0 ]
 	[ -e "/srv/staging/$THEME/new.php" ]
+	[[ "$output" =~ "Deployed to staging at "[0-9]{2}:[0-9]{2}:[0-9]{2} ]]
 	grep -q changed "/srv/staging/$THEME/style.css"
 	[ ! -e /srv/staging/public/content/plugins/e2e/obsolete.php ]
 	[ -e /srv/staging/public/content/uploads/keep.jpg ]
