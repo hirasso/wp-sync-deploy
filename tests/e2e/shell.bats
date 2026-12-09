@@ -15,7 +15,7 @@ load helpers
 }
 
 @test "shell passes stdin through" {
-	run bash -c "echo 'echo from-\$(pwd)' | (cd '$LOCAL' && packages/wp-sync-deploy/bin/wp-sync-deploy shell prod -- sh -s)"
+	run bash -c "echo 'echo from-\$(pwd)' | (cd '$LOCAL' && packages/wp-sync-deploy/bin/wp-sync-deploy shell production -- sh -s)"
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"from-/srv/prod"* ]]
 }
