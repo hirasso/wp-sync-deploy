@@ -235,6 +235,26 @@ vendor/bin/wp-sync-deploy upload <environment> --paths
 vendor/bin/wp-sync-deploy upload staging --paths=".env wp-cli.yml config public vendor"
 ```
 
+### Run commands on a remote
+
+Runs in the remote root dir, over the same SSH connection settings as everything else:
+
+```shell
+# open an interactive shell
+vendor/bin/wp-sync-deploy shell production
+
+# run a command
+vendor/bin/wp-sync-deploy shell production -- wp option get home
+
+# pipes and redirects run remotely when quoted
+vendor/bin/wp-sync-deploy shell production -- 'du -sh public/* | sort -h'
+
+# stdin is passed through, e.g. to run a local script remotely
+vendor/bin/wp-sync-deploy shell production -- bash -s < script.sh
+```
+
+The arguments after `--` are joined with spaces, like `ssh` does. The exit code is the remote command's.
+
 ## Run automated tasks after each deploy / sync ✨
 
 wp-sync-deploy will **automatically run tasks on the target server** when you sync or deploy. Modify the `wp-sync-deploy.tasks.php` file created by the [setup command](#setup), to customize which tasks should be executed.

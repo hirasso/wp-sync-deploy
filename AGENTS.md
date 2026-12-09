@@ -30,7 +30,7 @@ This is [wp-sync-deploy](https://github.com/hirasso/wp-sync-deploy), a set of ba
 | Path | Purpose |
 |------|---------|
 | `bin/wp-sync-deploy` | Entry point, dispatches to the root scripts |
-| `deploy.sh`, `sync.sh`, `upload.sh`, `config.sh` | Commands |
+| `deploy.sh`, `sync.sh`, `upload.sh`, `rollback.sh`, `shell.sh`, `config.sh` | Commands |
 | `lib/bootstrap.sh` | Shared setup, loads config |
 | `lib/functions.sh` | Shared functions |
 | `lib/config.php` | Prints `wp-sync-deploy.config.php` as shell variables |
