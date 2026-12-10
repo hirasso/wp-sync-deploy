@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.1.0 - 2026-12-10
+
+- Add `shell` command: run a command or an interactive shell in the remote root
+
 ## 5.0.0 - 2026-12-08
 
 - **Breaking**: Disable the git checks with `git: null` instead of `git: false`
