@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.2.0 - 2026-12-14
+
+- Faster deploys: cache the vendor build, parallel smoke test and version check
+
 ## 5.1.0 - 2026-12-10
 
 - Add `shell` command: run a command or an interactive shell in the remote root
