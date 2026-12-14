@@ -13,7 +13,8 @@ service nginx start
 service ssh start
 
 # Fresh, so wp-sync-deploy doesn't download it again (see cacheWpCli)
-install -D -o dev -g dev /usr/local/bin/wp /home/dev/.cache/wp-sync-deploy/wp-cli.phar
+install -d -o dev -g dev /home/dev/.cache /home/dev/.cache/wp-sync-deploy
+install -o dev -g dev /usr/local/bin/wp /home/dev/.cache/wp-sync-deploy/wp-cli.phar
 
 touch /tmp/ready
 exec sleep infinity
