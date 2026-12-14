@@ -208,13 +208,13 @@ A rollback restores the latest [snapshot](#snapshots): it removes the files the 
 
 ### Smoke test
 
-After each deploy and rollback, wp-sync-deploy requests the home URL of every site and the latest post of each public post type (e.g. a post, a page, a product). Each must return a 2xx status without a PHP error. Every URL is listed with its status and ✔ or ✘. Single posts matter: broken rewrite rules can leave the home page working while every post returns 404. Failed tasks count as a failed smoke test too.
+After each deploy and rollback, wp-sync-deploy requests the home URL of every site and the latest post of each public post type (e.g. a post, a page, a product). Each must return a 2xx status without a PHP error. The URLs are requested in parallel, up to 8 at a time. Every URL is listed with its status and ✔ or ✘. Single posts matter: broken rewrite rules can leave the home page working while every post returns 404. Failed tasks count as a failed smoke test too.
 
 If the smoke test fails after a deploy, wp-sync-deploy asks whether to roll back. With `--yes`, it rolls back automatically, as nobody is there to answer. Either way, the deploy exits with an error.
 
 ### Composer dependencies
 
-With `composer: new Composer()` in your config, wp-sync-deploy deploys your `vendor` directory **without dev dependencies**. Your local `vendor` directory stays untouched. The built vendor directory is deployed in full, without applying any ignore rules. Don't add `vendor` to `additional` in this case.
+With `composer: new Composer()` in your config, wp-sync-deploy deploys your `vendor` directory **without dev dependencies**. Your local `vendor` directory stays untouched. The build is cached in `~/.cache/wp-sync-deploy/vendor` and reused until `composer.json`, `composer.lock` or your composer version change. `path` repositories disable the cache, as their contents can change without changing `composer.lock`. The built vendor directory is deployed in full, without applying any ignore rules. Don't add `vendor` to `additional` in this case.
 
 If your `composer.json` is not in the root dir (e.g. inside your theme), pass its location: `new Composer(dir: 'content/themes/my-theme')`.
 

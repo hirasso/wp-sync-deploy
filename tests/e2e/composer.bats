@@ -12,8 +12,25 @@ releaseLib() {
 	composer update --working-dir="$LOCAL" --quiet --no-interaction
 }
 
+# Release a version of the local package as a zip in an artifact repository, which allows caching
+releaseArtifact() {
+	local artifacts="$BATS_FILE_TMPDIR/artifacts"
+	printf '{"name": "e2e/lib", "version": "%s"}\n' "$1" >"$LIB/composer.json"
+	echo "$1" >"$LIB/version.txt"
+	rm -rf "$artifacts" && mkdir -p "$artifacts"
+	composer archive --working-dir="$LIB" --format=zip --dir="$artifacts" --quiet
+	cat >"$LOCAL/composer.json" <<EOF
+{
+    "repositories": [{"type": "artifact", "url": "$artifacts"}, {"packagist.org": false}],
+    "require": {"e2e/lib": "*"}
+}
+EOF
+	composer update --working-dir="$LOCAL" --quiet --no-interaction
+}
+
 setup_file() {
 	resetSites
+	rm -rf ~/.cache/wp-sync-deploy/vendor
 	sudo rm -rf "$LIB" && sudo install -d -o dev -g dev "$LIB"
 	cat >"$LOCAL/composer.json" <<EOF
 {
@@ -49,4 +66,35 @@ EOF
 	run wsd rollback staging --yes
 	[ "$status" -eq 0 ]
 	[ ! -e "$VENDOR" ]
+}
+
+@test "path repositories disable the vendor cache" {
+	run wsd deploy staging --yes
+	[ "$status" -eq 0 ]
+	run wsd deploy staging --yes
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"without dev dependencies"* ]]
+	[[ "$output" != *"using the cached build"* ]]
+}
+
+@test "deploy reuses the cached vendor build" {
+	releaseArtifact 2.0.0
+	run wsd deploy staging --yes
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"without dev dependencies"* ]]
+
+	run wsd deploy staging --yes
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"using the cached build"* ]]
+	[[ "$output" != *"without dev dependencies"* ]]
+	[ "$(cat "$VENDOR/version.txt")" = 2.0.0 ]
+}
+
+@test "deploy rebuilds the vendor dir after composer.lock changed" {
+	releaseArtifact 2.1.0
+	run wsd deploy staging --yes
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"without dev dependencies"* ]]
+	[ "$(cat "$VENDOR/version.txt")" = 2.1.0 ]
+	[ "$(ls ~/.cache/wp-sync-deploy/vendor/*/ | wc -l)" -eq 1 ]
 }

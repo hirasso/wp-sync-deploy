@@ -791,12 +791,18 @@ function listExtensionVersions() {
 # or newer than locally (e.g. updated via wp-admin), as the deploy would remove or downgrade them.
 function checkExtensionVersions() {
 	installRemoteWpCli
-	local LOCAL_LIST REMOTE_LIST
-	LOCAL_LIST=$(listExtensionVersions wpLocal 2>/dev/null) &&
-		REMOTE_LIST=$(listExtensionVersions wpRemote 2>/dev/null) || {
+	# Local and remote are listed in parallel
+	local LOCAL_LIST REMOTE_LIST LOCAL_FILE=$(mktemp) LOCAL_PID LISTED=true
+	listExtensionVersions wpLocal >"$LOCAL_FILE" 2>/dev/null &
+	LOCAL_PID=$!
+	REMOTE_LIST=$(listExtensionVersions wpRemote 2>/dev/null) || LISTED=false
+	wait "$LOCAL_PID" || LISTED=false
+	LOCAL_LIST=$(cat "$LOCAL_FILE")
+	rm -f "$LOCAL_FILE"
+	if [[ "$LISTED" != true ]]; then
 		logWarning "Couldn't list the plugins and themes with WP-CLI, skipping their version check"
 		return 0
-	}
+	fi
 
 	# Nothing to compare on a fresh remote
 	[[ -z "$REMOTE_LIST" ]] && return 0
@@ -829,7 +835,8 @@ function checkExtensionVersions() {
 	return 0
 }
 
-# Build the composer vendor dir without dev dependencies in a temp dir
+# Build the composer vendor dir without dev dependencies, or reuse the cached build if
+# composer.json, composer.lock and composer's version are unchanged.
 # Sets $VENDOR_DIR (relative to the root dir), $COMPOSER_VENDOR_DIR (relative to composer.json) and $VENDOR_BUILD_DIR
 function buildVendor() {
 	local COMPOSER_ROOT=$(normalizePath "$LOCAL_ROOT_DIR/$COMPOSER_DIR")
@@ -838,8 +845,10 @@ function buildVendor() {
 	[ -f "$COMPOSER_ROOT/composer.json" ] || logError "No composer.json found in ${RED}$COMPOSER_ROOT${NC}"
 	[ -f "$COMPOSER_ROOT/composer.lock" ] || logError "No composer.lock found in ${RED}$COMPOSER_ROOT${NC}"
 
-	# Relative path repositories would break in the temp dir
-	php -r '$c = json_decode(file_get_contents($argv[1]), true); foreach ($c["repositories"] ?? [] as $r) { if (($r["type"] ?? "") === "path" && !str_starts_with($r["url"] ?? "", "/")) exit(1); }' "$COMPOSER_ROOT/composer.json" ||
+	# Relative path repositories would break in the build dir. Absolute ones disable the cache:
+	# their contents can change without changing composer.lock
+	local PATH_REPOS
+	PATH_REPOS=$(php -r '$c = json_decode(file_get_contents($argv[1]), true); foreach ($c["repositories"] ?? [] as $r) { if (($r["type"] ?? "") === "path") { str_starts_with($r["url"] ?? "", "/") || exit(1); echo "yes"; } }' "$COMPOSER_ROOT/composer.json") ||
 		logError "Relative ${BLUE}path${NC} repositories in composer.json are not supported"
 
 	COMPOSER_VENDOR_DIR=$(composer config vendor-dir --working-dir="$COMPOSER_ROOT")
@@ -852,14 +861,35 @@ function buildVendor() {
 			logError "Remove ${RED}$DIR${NC} from additional paths, it is deployed through ${BLUE}composer${NC}"
 	done
 
-	VENDOR_BUILD_DIR=$(mktemp -d)
-	cp "$COMPOSER_ROOT/composer.json" "$COMPOSER_ROOT/composer.lock" "$VENDOR_BUILD_DIR/"
-	[ -f "$COMPOSER_ROOT/auth.json" ] && cp "$COMPOSER_ROOT/auth.json" "$VENDOR_BUILD_DIR/"
+	# One cache dir per project, holding one build per fingerprint
+	local CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/wp-sync-deploy/vendor/$(createHash "$COMPOSER_ROOT")"
+	local FINGERPRINT=$(createHash "$(cat "$COMPOSER_ROOT/composer.json" "$COMPOSER_ROOT/composer.lock"; composer --version --no-ansi 2>/dev/null)")
+	VENDOR_BUILD_DIR="$CACHE_DIR/$FINGERPRINT"
+
+	if [[ -z "$PATH_REPOS" && -d "$VENDOR_BUILD_DIR" ]]; then
+		logSuccess "${BLUE}$VENDOR_DIR${NC} is unchanged, using the cached build"
+		return
+	fi
+
+	mkdir -p "$CACHE_DIR"
+	VENDOR_TMP_DIR=$(mktemp -d "$CACHE_DIR/tmp.XXXXXX")
+	cp "$COMPOSER_ROOT/composer.json" "$COMPOSER_ROOT/composer.lock" "$VENDOR_TMP_DIR/"
+	[ -f "$COMPOSER_ROOT/auth.json" ] && cp "$COMPOSER_ROOT/auth.json" "$VENDOR_TMP_DIR/"
 
 	log "📦 Building ${BLUE}$VENDOR_DIR${NC} without dev dependencies ..."
-	composer install --working-dir="$VENDOR_BUILD_DIR" \
+	composer install --working-dir="$VENDOR_TMP_DIR" \
 		--no-dev --no-scripts --no-interaction --no-progress --optimize-autoloader --quiet ||
 		logError "composer install failed"
+	rm -f "$VENDOR_TMP_DIR/auth.json"
+
+	if [[ -n "$PATH_REPOS" ]]; then
+		VENDOR_BUILD_DIR=$VENDOR_TMP_DIR
+	else
+		# Renamed only once complete, so an interrupted build is never reused
+		rm -rf "$VENDOR_BUILD_DIR"
+		mv "$VENDOR_TMP_DIR" "$VENDOR_BUILD_DIR"
+		find "$CACHE_DIR" -mindepth 1 -maxdepth 1 ! -name "$FINGERPRINT" ! -name 'tmp.*' -exec rm -rf {} +
+	fi
 	logSuccess "Built ${BLUE}$VENDOR_DIR${NC}"
 }
 
@@ -1120,15 +1150,29 @@ function runSmokeTest() {
 		FAILED="$FAILED\n\r   - WP-CLI couldn't load WordPress"
 	fi
 
-	logLine
+	# Requested in batches of 8 in parallel, printed in order. Each result file holds "<ok|fail> <status>"
+	local RESULTS_DIR=$(mktemp -d) I=0 RESULT
 	for URL in $URLS; do
-		if STATUS=$(smokeTestUrl "$URL"); then
+		I=$((I + 1))
+		{ STATUS=$(smokeTestUrl "$URL") && echo "ok $STATUS" || echo "fail $STATUS"; } >"$RESULTS_DIR/$I" &
+		[ $((I % 8)) -ne 0 ] || wait
+	done
+	wait
+
+	logLine
+	I=0
+	for URL in $URLS; do
+		I=$((I + 1))
+		RESULT=$(cat "$RESULTS_DIR/$I")
+		STATUS=${RESULT#* }
+		if [[ "$RESULT" == ok* ]]; then
 			log "   ${GREEN}✔${NC} $STATUS $URL"
 		else
 			log "   ${RED}✘ $STATUS${NC} $URL"
 			FAILED="$FAILED\n\r   - ${RED}$STATUS${NC} $URL"
 		fi
 	done
+	rm -rf "$RESULTS_DIR"
 	logLine
 
 	if [ -z "$FAILED" ]; then

@@ -10,7 +10,7 @@ REMOTE_ENV=""
 [[ "${1:-}" =~ ^(production|staging)$ ]] && REMOTE_ENV="$1"
 
 # Deactivate a leftover maintenance mode, clean up the WP-CLI marker (see installRemoteWpCli), the ignore file, the rsync logs (see logLeftovers, saveAddedFiles), the vendor build (see buildVendor) and the SSH connection
-trap 'cleanupMaintenanceMode; rm -f "$WP_CLI_MARKER" "${IGNORE_FILE:-}" "${RSYNC_LOG:-}" "${VENDOR_RSYNC_LOG:-}" "${SNAPSHOT_LOG:-}" "${SNAPSHOT_VENDOR_LOG:-}"; rm -rf "${VENDOR_BUILD_DIR:-}"; closeSshConnection' EXIT
+trap 'cleanupMaintenanceMode; rm -f "$WP_CLI_MARKER" "${IGNORE_FILE:-}" "${RSYNC_LOG:-}" "${VENDOR_RSYNC_LOG:-}" "${SNAPSHOT_LOG:-}" "${SNAPSHOT_VENDOR_LOG:-}"; rm -rf "${VENDOR_TMP_DIR:-}"; closeSshConnection' EXIT
 
 # Load the config file
 loadConfigFile "$@"
