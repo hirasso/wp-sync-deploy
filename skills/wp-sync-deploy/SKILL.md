@@ -1,6 +1,6 @@
 ---
 name: wp-sync-deploy
-description: Set up hirasso/wp-sync-deploy (database sync + rsync deploy for WordPress) in a project, or upgrade it from 2.x/3.x/4.x to 5.x. Use when the user wants to install, set up, configure or upgrade wp-sync-deploy, adds `hirasso/wp-sync-deploy` to composer.json, or a SessionStart hook reports an outdated version.
+description: Set up hirasso/wp-sync-deploy (database sync + rsync deploy for WordPress) in a project, or upgrade it from 2.x/3.x/4.x to 5.x. Use when the user wants to install, set up, configure or upgrade wp-sync-deploy or adds `hirasso/wp-sync-deploy` to composer.json.
 ---
 
 # wp-sync-deploy setup (5.x)
@@ -127,7 +127,3 @@ Existing tasks file activating a theme (`run('theme activate …')` or `runcomma
 A dry run is safe to run (`npm run production:deploy -- --dry-run`). If SSH isn't available to you, ask the user to run it. Never run a live deploy, a `rollback` or a `push` sync (asks to type `push`) without explicit request. A deploy with `--yes` rolls back automatically if its smoke test fails (see README). For one-off server commands, give the user `wp-sync-deploy shell <env> -- <command>` (runs in the remote root) instead of hand-built `ssh` lines.
 
 Report what's configured and what the user must still do. Commit only when asked.
-
-## Upgrade hint
-
-`scripts/detect.sh` is a SessionStart hook that reports projects using an older major version. If the user declines the upgrade, run `bash <skill dir>/scripts/detect.sh snooze` in the project (quiet for 30 days).
