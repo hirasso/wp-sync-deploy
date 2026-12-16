@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.2.1 - 2026-12-16
+
+- Drop the SessionStart upgrade hint hook, the skill is manual only
+
 ## 5.2.0 - 2026-12-14
 
 - Faster deploys: cache the vendor build, parallel smoke test and version check
