@@ -491,7 +491,7 @@ function wpRemote() {
 function runPrepare() {
 	[ -e "$PREPARE_FILE" ] || return 0
 	log "Running ${BLUE}wp eval-file wp-sync-deploy.prepare.php $1 $REMOTE_ENV${NC} locally ... \n"
-	wpLocal eval-file "$PREPARE_FILE" "$1" "$REMOTE_ENV" || logError "Aborted by ${BLUE}$(prettyPath "$PREPARE_FILE")${NC}"
+	wpLocal eval-file "$PREPARE_FILE" "$1" "$REMOTE_ENV" || logError "Aborted by ${BLUE}wp-sync-deploy.prepare.php${NC}"
 	logLine
 }
 

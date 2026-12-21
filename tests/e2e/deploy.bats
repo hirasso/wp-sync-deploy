@@ -141,6 +141,6 @@ PHP
 	rm "$LOCAL/wp-sync-deploy.prepare.php" "$LOCAL/$THEME/prepared.php"
 	[ "$status" -ne 0 ]
 	[[ "$output" == *"stale build"* ]]
-	[[ "$output" == *"Aborted by"* ]]
+	[[ "$output" == *"Aborted by wp-sync-deploy.prepare.php"* ]]
 	[ ! -e "/srv/staging/$THEME/prepared.php" ]
 }
