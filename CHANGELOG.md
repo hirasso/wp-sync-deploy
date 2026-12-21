@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.3.1 - 2026-12-21
+
+- Fix the abort message of a failing prepare file
+
 ## 5.3.0 - 2026-12-21
 
 - New optional `wp-sync-deploy.prepare.php`: run local checks or commands before each deploy or sync
