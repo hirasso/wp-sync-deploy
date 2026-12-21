@@ -295,6 +295,12 @@ The file is meant to be **committed**. For secrets like HTTP auth credentials, u
 httpAuth: getenv('STAGING_HTTP_AUTH') ?: null,
 ```
 
+The file is loaded without WordPress and without your project's autoloader. To use your own classes in it, require the autoloader at the top:
+
+```php
+require_once __DIR__ . '/vendor/autoload.php';
+```
+
 > [!IMPORTANT]
 > Since 4.0.0, `.env.wp-sync-deploy` is not supported anymore. See [Upgrading from 3.x](#upgrading-from-3x).
 
