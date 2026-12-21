@@ -28,8 +28,9 @@ function logError() {
 	exit 1
 }
 
-# Log a success message
+# Log a success message, unless QUIET
 function logSuccess() {
+	[ -z "${QUIET:-}" ] || return 0
 	log "${GREEN}✔${NC} $1"
 }
 

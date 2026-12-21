@@ -21,6 +21,10 @@ USAGE_MESSAGE="Usage: https://github.com/hirasso/wp-sync-deploy#run-commands-on-
 
 vendor/bin/wp-sync-deploy shell [production|staging] [-- <command>]"
 
+# Command mode: print only the command's output
+QUIET=""
+[ "${1:-}" = "--" ] || [ "${2:-}" = "--" ] && QUIET=1
+
 source "$SCRIPT_DIR/lib/bootstrap.sh"
 
 ARGS=("${@:2}")
@@ -38,5 +42,5 @@ else
   TTY_FLAG=-T
   [ -t 0 ] && [ -t 1 ] && TTY_FLAG=-t
   # Joined like ssh does, so pipes and quotes in a single argument run remotely
-  $SSH_COMMAND $TTY_FLAG "$REMOTE_SSH" "cd '$REMOTE_ROOT_DIR' && ${ARGS[*]}"
+  $SSH_COMMAND -q $TTY_FLAG "$REMOTE_SSH" "cd '$REMOTE_ROOT_DIR' && ${ARGS[*]}"
 fi

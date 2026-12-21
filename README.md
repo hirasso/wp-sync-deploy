@@ -253,7 +253,7 @@ vendor/bin/wp-sync-deploy shell production -- 'du -sh public/* | sort -h'
 vendor/bin/wp-sync-deploy shell production -- bash -s < script.sh
 ```
 
-The arguments after `--` are joined with spaces, like `ssh` does. The exit code is the remote command's.
+The arguments after `--` are joined with spaces, like `ssh` does. The exit code is the remote command's. Only the command's output is printed, so you can pipe or capture it; errors still go to stderr.
 
 ## Run automated tasks after each deploy / sync ✨
 
@@ -293,12 +293,6 @@ The file is meant to be **committed**. For secrets like HTTP auth credentials, u
 
 ```php
 httpAuth: getenv('STAGING_HTTP_AUTH') ?: null,
-```
-
-The file is loaded without WordPress and without your project's autoloader. To use your own classes in it, require the autoloader at the top:
-
-```php
-require_once __DIR__ . '/vendor/autoload.php';
 ```
 
 > [!IMPORTANT]

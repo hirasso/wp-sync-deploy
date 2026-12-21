@@ -8,6 +8,12 @@ load helpers
 	[[ "$output" == *"/srv/staging"* ]]
 }
 
+@test "shell prints only the command's output" {
+	run wsd shell staging -- pwd
+	[ "$status" -eq 0 ]
+	[ "$output" = "/srv/staging" ]
+}
+
 @test "shell runs pipes from a single argument remotely" {
 	run wsd shell staging -- 'echo remote | cat'
 	[ "$status" -eq 0 ]

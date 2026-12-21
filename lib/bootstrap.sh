@@ -22,7 +22,7 @@ if [ -z "$REMOTE_ENV" ]; then
     [[ "$CONFIGURED_REMOTES" == *$'\n'* ]] && logError "Please provide the remote environment: ${BLUE}${CONFIGURED_REMOTES//$'\n'/ or }${NC}"
     REMOTE_ENV="$CONFIGURED_REMOTES"
     set -- "$REMOTE_ENV" "$@"
-    log "ℹ️  Remote: ${BOLD}$REMOTE_ENV${NORMAL} (the only one configured)"
+    [ -n "${QUIET:-}" ] || log "ℹ️  Remote: ${BOLD}$REMOTE_ENV${NORMAL} (the only one configured)"
 fi
 
 checkMinimumSelfVersion
