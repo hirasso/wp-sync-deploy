@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.3.2 - 2026-12-21
+
+- Quiet output for `shell <env> -- <command>`
+
 ## 5.3.1 - 2026-12-21
 
 - Fix the abort message of a failing prepare file
