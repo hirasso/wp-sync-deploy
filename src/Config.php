@@ -231,6 +231,7 @@ final readonly class Ignore
         'wp-sync-deploy',
         'wp-sync-deploy.config.php',
         'wp-sync-deploy.tasks.php',
+        'wp-sync-deploy.prepare.php',
         // Logs, DB dumps, docs, todos
         '*.log',
         '*.sql',

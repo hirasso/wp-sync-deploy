@@ -104,6 +104,8 @@ Review `wp-sync-deploy.tasks.php` against the site (e.g. caching plugin present?
 
 For IDE support in the tasks file, always `composer require --dev php-stubs/wp-cli-stubs`, without asking.
 
+Local checks before a deploy or sync (e.g. a stale build, often wrapped around the deploy in a `just`/npm/composer script) belong into an optional `wp-sync-deploy.prepare.php` (README, "Prepare each deploy / sync"). Suggest moving them there; don't create the file otherwise.
+
 Multisite with mapped domains: their local domains must be `<prod-domain><local suffix>` (e.g. `example.org.ddev.site:8443` next to `example.com.ddev.site:8443`), otherwise `sync` skips them (see `README.md`). DDEV: add them as `additional_hostnames`.
 
 Existing tasks file flushing rewrite rules (`run('rewrite flush')`, `flush_rewrite_rules()`, or a per-site `delete_option('rewrite_rules')` loop): copy the `reset_rewrite_rules()` helper from the example file and replace the flush with `reset_rewrite_rules()`, without asking. Reason: an in-process flush misses state a migration just changed (e.g. Polylang's post types → single posts 404) and only reaches the main site on multisite.

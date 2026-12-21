@@ -29,6 +29,10 @@ source "$SCRIPT_DIR/lib/bootstrap.sh"
 SYNC_MODE="pull"
 [[ -n "${2:-}" && "$2" != --* ]] && SYNC_MODE="$2"
 
+if [[ "$SYNC_MODE" == pull || "$SYNC_MODE" == push ]]; then
+  runPrepare sync
+fi
+
 case $SYNC_MODE in
 
 pull)

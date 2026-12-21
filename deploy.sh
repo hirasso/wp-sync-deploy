@@ -62,6 +62,8 @@ for arg in "${@:2}"; do
     esac
 done
 
+runPrepare deploy
+
 # Perform checks before proceeding
 case $DEPLOY_STRATEGY in
 

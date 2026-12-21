@@ -60,3 +60,14 @@ setup_file() {
 	[ "$status" -eq 0 ]
 	ls "$LOCAL"/prod.test-*.sql
 }
+
+@test "pull runs the prepare file, backup doesn't" {
+	printf '%s\n' '<?php' '\WP_CLI::log("prepare: {$args[0]} {$args[1]}");' >"$LOCAL/wp-sync-deploy.prepare.php"
+	run wsdConfirm sync production
+	local pull=$output
+	run wsd sync production backup
+	rm "$LOCAL/wp-sync-deploy.prepare.php" "$LOCAL"/prod.test-*.sql
+	[[ "$pull" == *"prepare: sync production"* ]]
+	[ "$status" -eq 0 ]
+	[[ "$output" != *"prepare:"* ]]
+}

@@ -272,6 +272,17 @@ WordPress sites stay online during a deploy. If a migration in your tasks breaks
 > [!IMPORTANT]
 > If your tasks run project migrations (e.g. from `database/migrations`), add their folder to `paths: new Paths(additional: […])`. Otherwise, the migrations aren't deployed and the runner on the server finds nothing to do and reports success.
 
+## Prepare each deploy / sync
+
+An optional `wp-sync-deploy.prepare.php` next to your config **runs locally before** each deploy (also `--dry-run`) and each sync (`pull`/`push`), before anything touches the remote. Use it for checks like a stale build. `\WP_CLI::error()` aborts the command. It runs like the tasks file (`wp eval-file`, local WordPress loaded), with the task and the remote environment as arguments:
+
+```php
+$task = $args[0]; // 'deploy' or 'sync'
+$env = $args[1];  // 'production' or 'staging'
+```
+
+Start from [`wp-sync-deploy.prepare.example.php`](wp-sync-deploy.prepare.example.php).
+
 ## Configuration
 
 wp-sync-deploy is configured through a `wp-sync-deploy.config.php` file returning a typed `Hirasso\WPSyncDeploy\Config` object. Your IDE will autocomplete and document all options. Have a look at the [example file](wp-sync-deploy.config.example.php).

@@ -377,6 +377,11 @@ function validateLocal() {
 	else
 		log "ℹ️  No tasks file found, no tasks will run after a sync or deploy"
 	fi
+
+	local PREPARE_FILE=$(findUp "wp-sync-deploy.prepare.php" $SCRIPT_DIR)
+	if [ -n "$PREPARE_FILE" ]; then
+		logSuccess "Prepare file ${BLUE}$(prettyPath "$PREPARE_FILE")${NC}"
+	fi
 }
 
 # Validate a remote environment. Runs in a subshell after lib/bootstrap.sh

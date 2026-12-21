@@ -122,3 +122,25 @@ THEME=public/content/themes/e2e
 	[ -e "/srv/prod/$THEME/all.php" ]
 	[[ "$output" == *"Deploy to staging completed"*"Deploy to production completed"* ]]
 }
+
+@test "deploy runs the prepare file locally, also on dry runs" {
+	cat >"$LOCAL/wp-sync-deploy.prepare.php" <<'PHP'
+<?php
+\WP_CLI::log("prepare: {$args[0]} {$args[1]} " . wp_parse_url(home_url(), PHP_URL_HOST));
+PHP
+	run wsd deploy staging --dry-run
+	rm "$LOCAL/wp-sync-deploy.prepare.php"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"prepare: deploy staging local.test"* ]]
+}
+
+@test "a failing prepare file aborts the deploy" {
+	echo new >"$LOCAL/$THEME/prepared.php"
+	printf '%s\n' '<?php' '\WP_CLI::error("stale build");' >"$LOCAL/wp-sync-deploy.prepare.php"
+	run wsd deploy staging --yes
+	rm "$LOCAL/wp-sync-deploy.prepare.php" "$LOCAL/$THEME/prepared.php"
+	[ "$status" -ne 0 ]
+	[[ "$output" == *"stale build"* ]]
+	[[ "$output" == *"Aborted by"* ]]
+	[ ! -e "/srv/staging/$THEME/prepared.php" ]
+}
