@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.3.0 - 2026-12-21
+
+- New optional `wp-sync-deploy.prepare.php`: run local checks or commands before each deploy or sync
+
 ## 5.2.1 - 2026-12-16
 
 - Drop the SessionStart upgrade hint hook, the skill is manual only
