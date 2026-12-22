@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.4.0 - 2026-12-22
+
+- Replace `wp-sync-deploy.prepare.php` with a `prepare` callback in the config
+- New option `keepSuperseded` keeps superseded build files on the remote for a while
+
 ## 5.3.2 - 2026-12-21
 
 - Quiet output for `shell <env> -- <command>`
