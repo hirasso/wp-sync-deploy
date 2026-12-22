@@ -296,14 +296,20 @@ WordPress sites stay online during a deploy. If a migration in your tasks breaks
 
 ## Prepare each deploy / sync
 
-An optional `wp-sync-deploy.prepare.php` next to your config **runs locally before** each deploy (also `--dry-run`) and each sync (`pull`/`push`), before anything touches the remote. Use it for checks like a stale build. `\WP_CLI::error()` aborts the command. It runs like the tasks file (`wp eval-file`, local WordPress loaded), with the task and the remote environment as arguments:
+The optional `prepare` callback in your config **runs locally before** each deploy (also `--dry-run`) and each sync (`pull`/`push`), before anything touches the remote. Use it for checks like a stale build. It runs with plain PHP (without WordPress) in your local root dir. Throwing an exception aborts the command:
 
 ```php
-$task = $args[0]; // 'deploy' or 'sync'
-$env = $args[1];  // 'production' or 'staging'
+return new Config(
+    // ...
+    prepare: function (string $task, string $env) { // 'deploy' or 'sync', 'production' or 'staging'
+        $build = 'web/app/themes/my-theme/build/main.js';
+        $sources = glob('web/app/themes/my-theme/src/*');
+        if ($task === 'deploy' && (!is_file($build) || max(array_map('filemtime', $sources)) > filemtime($build))) {
+            throw new RuntimeException('The build is outdated, run your build first');
+        }
+    },
+);
 ```
-
-Start from [`wp-sync-deploy.prepare.example.php`](wp-sync-deploy.prepare.example.php).
 
 ## Configuration
 

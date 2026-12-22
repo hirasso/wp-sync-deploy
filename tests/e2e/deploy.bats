@@ -123,24 +123,25 @@ THEME=public/content/themes/e2e
 	[[ "$output" == *"Deploy to staging completed"*"Deploy to production completed"* ]]
 }
 
-@test "deploy runs the prepare file locally, also on dry runs" {
-	cat >"$LOCAL/wp-sync-deploy.prepare.php" <<'PHP'
-<?php
-\WP_CLI::log("prepare: {$args[0]} {$args[1]} " . wp_parse_url(home_url(), PHP_URL_HOST));
+@test "deploy runs the prepare callback in the local root dir without WordPress, also on dry runs" {
+	writePrepareConfig <<'PHP'
+function (string $task, string $env) {
+        echo "prepare: $task $env " . getcwd() . ' ' . (defined('ABSPATH') ? 'wp' : 'no-wp');
+    }
 PHP
-	run wsd deploy staging --dry-run
-	rm "$LOCAL/wp-sync-deploy.prepare.php"
+	run bash -c "cd '$LOCAL/public' && ../packages/wp-sync-deploy/bin/wp-sync-deploy deploy staging --dry-run --config=../wp-sync-deploy.config.prepare.php"
+	rm "$LOCAL/wp-sync-deploy.config.prepare.php"
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"prepare: deploy staging local.test"* ]]
+	[[ "$output" == *"prepare: deploy staging $LOCAL no-wp"* ]]
 }
 
-@test "a failing prepare file aborts the deploy" {
+@test "a failing prepare callback aborts the deploy" {
 	echo new >"$LOCAL/$THEME/prepared.php"
-	printf '%s\n' '<?php' '\WP_CLI::error("stale build");' >"$LOCAL/wp-sync-deploy.prepare.php"
-	run wsd deploy staging --yes
-	rm "$LOCAL/wp-sync-deploy.prepare.php" "$LOCAL/$THEME/prepared.php"
+	echo 'function () { throw new RuntimeException("stale build"); }' | writePrepareConfig
+	run wsd deploy staging --yes --config=wp-sync-deploy.config.prepare.php
+	rm "$LOCAL/wp-sync-deploy.config.prepare.php" "$LOCAL/$THEME/prepared.php"
 	[ "$status" -ne 0 ]
 	[[ "$output" == *"stale build"* ]]
-	[[ "$output" == *"Aborted by wp-sync-deploy.prepare.php"* ]]
+	[[ "$output" == *"Aborted by the prepare callback"* ]]
 	[ ! -e "/srv/staging/$THEME/prepared.php" ]
 }

@@ -20,6 +20,12 @@ wsdConfirm() {
 	wsdAnswer y "$@"
 }
 
+# Write wp-sync-deploy.config.prepare.php: the fixture config with the `prepare` closure from stdin
+writePrepareConfig() {
+	sed '$d' "$LOCAL/wp-sync-deploy.config.php" >"$LOCAL/wp-sync-deploy.config.prepare.php"
+	printf '    prepare: %s,\n);\n' "$(cat)" >>"$LOCAL/wp-sync-deploy.config.prepare.php"
+}
+
 # WP-CLI for an environment: local, staging or prod
 wpAt() {
 	local site=$1

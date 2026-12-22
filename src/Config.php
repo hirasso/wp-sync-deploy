@@ -2,6 +2,7 @@
 
 namespace Hirasso\WPSyncDeploy;
 
+use Closure;
 use InvalidArgumentException;
 
 /**
@@ -18,6 +19,7 @@ final readonly class Config
      * @param Git|null $git Git checks before deploying to production. Skipped without a git repo, `null` disables them
      * @param Composer|null $composer Deploy the composer vendor dir without dev dependencies (optional)
      * @param Ignore $ignore Files and directories that won't be deployed
+     * @param (Closure(string $task, string $env): void)|null $prepare Runs locally before each deploy and sync, without WordPress. Throw to abort
      */
     public function __construct(
         public Local $local,
@@ -27,6 +29,7 @@ final readonly class Config
         public ?Git $git = new Git(),
         public ?Composer $composer = null,
         public Ignore $ignore = new Ignore(),
+        public ?Closure $prepare = null,
     ) {
         foreach ([$production, $staging] as $remote) {
             foreach ($remote->keepSuperseded ?? [] as $keep) {
@@ -77,6 +80,10 @@ final readonly class Config
 
         if ($this->composer) {
             $vars['COMPOSER_DIR'] = $this->composer->dir;
+        }
+
+        if ($this->prepare) {
+            $vars['PREPARE_CALLBACK'] = '1';
         }
 
         $lines = [];
@@ -298,7 +305,6 @@ final readonly class Ignore
         'wp-sync-deploy',
         'wp-sync-deploy.config.php',
         'wp-sync-deploy.tasks.php',
-        'wp-sync-deploy.prepare.php',
         // Logs, DB dumps, docs, todos
         '*.log',
         '*.sql',

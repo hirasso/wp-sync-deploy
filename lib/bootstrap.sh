@@ -40,8 +40,6 @@ VENDOR_RSYNC_LOG=$(mktemp)
 
 # Find the tasks file wp-sync-deploy.tasks.php
 TASKS_FILE=$(findUp "wp-sync-deploy.tasks.php" $SCRIPT_DIR)
-# Find the prepare file wp-sync-deploy.prepare.php
-PREPARE_FILE=$(findUp "wp-sync-deploy.prepare.php" $SCRIPT_DIR)
 
 # Normalize variables
 LOCAL_HOST=$(trimWhitespace "$LOCAL_HOST")

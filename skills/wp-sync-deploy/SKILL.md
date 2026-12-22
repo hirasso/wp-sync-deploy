@@ -105,7 +105,7 @@ Review `wp-sync-deploy.tasks.php` against the site (e.g. caching plugin present?
 
 For IDE support in the tasks file, always `composer require --dev php-stubs/wp-cli-stubs`, without asking.
 
-Local checks before a deploy or sync (e.g. a stale build, often wrapped around the deploy in a `just`/npm/composer script) belong into an optional `wp-sync-deploy.prepare.php` (README, "Prepare each deploy / sync"). Suggest moving them there; don't create the file otherwise.
+Local checks before a deploy or sync (e.g. a stale build, often wrapped around the deploy in a `just`/npm/composer script) belong into the optional `prepare` callback in the config (README, "Prepare each deploy / sync"). Suggest moving them there; don't add it otherwise. Existing `wp-sync-deploy.prepare.php`: move its logic into `prepare`, without WordPress functions, and delete the file.
 
 Multisite with mapped domains: their local domains must be `<prod-domain><local suffix>` (e.g. `example.org.ddev.site:8443` next to `example.com.ddev.site:8443`), otherwise `sync` skips them (see `README.md`). DDEV: add them as `additional_hostnames`.
 

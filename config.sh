@@ -378,9 +378,8 @@ function validateLocal() {
 		log "ℹ️  No tasks file found, no tasks will run after a sync or deploy"
 	fi
 
-	local PREPARE_FILE=$(findUp "wp-sync-deploy.prepare.php" $SCRIPT_DIR)
-	if [ -n "$PREPARE_FILE" ]; then
-		logSuccess "Prepare file ${BLUE}$(prettyPath "$PREPARE_FILE")${NC}"
+	if [ -n "${PREPARE_CALLBACK:-}" ]; then
+		logSuccess "Prepare callback"
 	fi
 }
 

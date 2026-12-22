@@ -488,11 +488,11 @@ function wpRemote() {
 	eval $REMOTE_COMMAND
 }
 
-# Runs the prepare file locally before a sync or deploy, passing the task and the remote env. Aborts if it fails
+# Runs the config's prepare callback locally before a sync or deploy, passing the task and the remote env. Aborts if it fails
 function runPrepare() {
-	[ -e "$PREPARE_FILE" ] || return 0
-	log "Running ${BLUE}wp eval-file wp-sync-deploy.prepare.php $1 $REMOTE_ENV${NC} locally ... \n"
-	wpLocal eval-file "$PREPARE_FILE" "$1" "$REMOTE_ENV" || logError "Aborted by ${BLUE}wp-sync-deploy.prepare.php${NC}"
+	[ -n "${PREPARE_CALLBACK:-}" ] || return 0
+	log "Running the ${BLUE}prepare${NC} callback locally ... \n"
+	php -d display_errors=stderr "$SCRIPT_DIR/lib/prepare.php" "$CONFIG_FILE" "$1" "$REMOTE_ENV" || logError "Aborted by the ${BLUE}prepare${NC} callback"
 	logLine
 }
 

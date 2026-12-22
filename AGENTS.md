@@ -35,6 +35,7 @@ This is [wp-sync-deploy](https://github.com/hirasso/wp-sync-deploy), a set of ba
 | `lib/bootstrap.sh` | Shared setup, loads config |
 | `lib/functions.sh` | Shared functions |
 | `lib/config.php` | Prints `wp-sync-deploy.config.php` as shell variables |
+| `lib/prepare.php` | Runs the config's `prepare` callback |
 | `lib/migrate.php` | `config init\|migrate` |
 | `lib/wp-cli-setup.php` | WP-CLI `--require` (logger, notices, `which` shim) |
 | `src/Config.php` | Config options and defaults |
