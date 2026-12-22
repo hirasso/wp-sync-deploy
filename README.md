@@ -185,6 +185,28 @@ staging: new Remote(
 ),
 ```
 
+### Keep superseded build files
+
+A deploy deletes remote files that don't exist locally anymore, e.g. hashed build files like `main-<hash>.js` and their chunks. Pages that are still cached (a page cache like WP Super Cache, the browser's back/forward cache, a tab opened before the deploy) then request files that are gone and break.
+
+To prevent that, keep superseded files in a folder on the remote for a while:
+
+```php
+use Hirasso\WPSyncDeploy\KeepSuperseded;
+
+production: new Remote(
+    // ...
+    keepSuperseded: [
+        new KeepSuperseded(path: 'web/app/themes/my-theme/build', days: 7),
+    ],
+),
+```
+
+- `path` is relative to the root dir and must be inside the deployed paths. It must exist locally, so the deploy stops if you forgot to build
+- `days` (default `7`) count from the first deploy without the file, not from its modification time. A file that reappears locally is current again
+- Expired files are pruned by the next deploy. With [snapshots](#snapshots), they go into the snapshot, so a rollback restores them
+- The state is stored in `~/.wp-sync-deploy/superseded/` in the SSH user's home
+
 ### Roll back a deploy
 
 ```shell

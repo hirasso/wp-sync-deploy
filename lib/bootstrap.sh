@@ -10,7 +10,7 @@ REMOTE_ENV=""
 [[ "${1:-}" =~ ^(production|staging)$ ]] && REMOTE_ENV="$1"
 
 # Deactivate a leftover maintenance mode, clean up the WP-CLI marker (see installRemoteWpCli), the ignore file, the rsync logs (see logLeftovers, saveAddedFiles), the vendor build (see buildVendor) and the SSH connection
-trap 'cleanupMaintenanceMode; rm -f "$WP_CLI_MARKER" "${IGNORE_FILE:-}" "${RSYNC_LOG:-}" "${VENDOR_RSYNC_LOG:-}" "${SNAPSHOT_LOG:-}" "${SNAPSHOT_VENDOR_LOG:-}"; rm -rf "${VENDOR_TMP_DIR:-}"; closeSshConnection' EXIT
+trap 'cleanupMaintenanceMode; rm -f "$WP_CLI_MARKER" "${IGNORE_FILE:-}" "${RSYNC_LOG:-}" "${VENDOR_RSYNC_LOG:-}" "${SNAPSHOT_LOG:-}" "${SNAPSHOT_VENDOR_LOG:-}" "${SUPERSEDED_FILTER:-}"; rm -rf "${VENDOR_TMP_DIR:-}"; closeSshConnection' EXIT
 
 # Load the config file
 loadConfigFile "$@"
@@ -69,6 +69,7 @@ production)
     REMOTE_PHP_BINARY=$(trimWhitespace "${PROD_PHP_BINARY:-php}")
     DEPLOY_STRATEGY=$(trimWhitespace "${PROD_DEPLOY_STRATEGY:-conservative}")
     KEEP_SNAPSHOTS=$(trimWhitespace "${PROD_KEEP_SNAPSHOTS:-2}")
+    KEEP_SUPERSEDED="${PROD_KEEP_SUPERSEDED:-}"
     REMOTE_ENV_PREFIX="PROD_"
     ;;
 
@@ -83,6 +84,7 @@ staging)
     REMOTE_PHP_BINARY=$(trimWhitespace "${STAG_PHP_BINARY:-php}")
     DEPLOY_STRATEGY=$(trimWhitespace "${STAG_DEPLOY_STRATEGY:-conservative}")
     KEEP_SNAPSHOTS=$(trimWhitespace "${STAG_KEEP_SNAPSHOTS:-2}")
+    KEEP_SUPERSEDED="${STAG_KEEP_SUPERSEDED:-}"
     REMOTE_ENV_PREFIX="STAG_"
     ;;
 

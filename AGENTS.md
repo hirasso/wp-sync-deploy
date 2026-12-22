@@ -22,6 +22,7 @@ This is [wp-sync-deploy](https://github.com/hirasso/wp-sync-deploy), a set of ba
 - WP-CLI is cached locally at `~/.cache/wp-sync-deploy/wp-cli.phar` (re-downloaded when older than a week) and uploaded to `~/.wp-sync-deploy/` on the remote, outside of the web root, once per run
 - `wpLocal` and `wpRemote` load `lib/wp-cli-setup.php` with `--require`: it hides PHP deprecation notices and swaps the WP-CLI logger, so WP-CLI logs like `logSuccess`/`logWarning`/`logError`. Without `which` on the `PATH` (WP-CLI 3 needs it to find `mysqldump`), it prepends `bin/` next to itself with a `which` shim built on `command -v`
 - the tasks file is uploaded to `~/.wp-sync-deploy/` for each run and deleted afterwards
+- `keepSuperseded` (`prepareSuperseded`): a dry-run `rsync --delete` of the folders lists superseded files; those within retention get exact `P` rules in the main rsync. Not a `P` on the folder: receivers like rsync 3.1.3 abort on file-list names matching a `P`. Expired files are left to `--delete`, so snapshots back them up
 - `new Composer()` builds `vendor` in a temp dir (`composer install --no-dev --optimize-autoloader`) and deploys that one
 - `log` prints its newline *before* the message, WP-CLI *after*. Add a `logLine` where WP-CLI output directly follows a `log`
 

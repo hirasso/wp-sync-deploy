@@ -981,7 +981,7 @@ function logLeftovers() {
 	LEFTOVERS=$({
 		sed -n 's/^cannot delete non-empty directory: //p' "$RSYNC_LOG"
 		sed -n "s|^cannot delete non-empty directory: |${VENDOR_DIR:-vendor}/|p" "$VENDOR_RSYNC_LOG"
-	} | sort -u | sed 's/^/   - /')
+	} | sort -u | withoutSupersededDirs | sed 's/^/   - /')
 	[[ -z "$LEFTOVERS" ]] && return 0
 	log "🧹 ${BOLD}Can't be deleted at $PRETTY_REMOTE_ENV because of ignored files inside, clean up manually:${NORMAL}\n\r$LEFTOVERS"
 }
@@ -1052,6 +1052,82 @@ function pruneSnapshots() {
 	# Globs are sorted, oldest first
 	$SSH_CONNECTION "cd '$SNAPSHOTS_DIR' && set -- * && n=\$((\$# - $KEEP_SNAPSHOTS)) &&
 		for d; do [ \$n -gt 0 ] || break; rm -rf -- \"\$d\"; n=\$((n - 1)); done" </dev/null
+}
+
+# keepSuperseded: files removed locally from these folders stay on the remote for some days, counted from the
+# first deploy without them (in the state file, `<epoch> <path>` per line). Not the mtime: after a quiet month,
+# the previous build would be pruned right away. Expired files are left to --delete, so snapshots back them up
+function prepareSuperseded() {
+	SUPERSEDED_FILTER=""
+	[ -n "$KEEP_SUPERSEDED" ] || return 0
+
+	local DAYS KEEP_PATH NOW=$(date +%s) STATE_FILE DELETED
+	local -a KEEP_PATHS=()
+	while read -r DAYS KEEP_PATH; do
+		[ -d "$LOCAL_ROOT_DIR/$KEEP_PATH" ] ||
+			logError "The keepSuperseded folder ${RED}$KEEP_PATH${NC} doesn't exist locally. Build it first"
+		KEEP_PATHS+=("$KEEP_PATH")
+	done <<<"$KEEP_SUPERSEDED"
+
+	SUPERSEDED_STATE="$REMOTE_FILES_DIR/superseded/$(echo "${REMOTE_ROOT_DIR#/}" | tr / -)"
+	STATE_FILE=$(mktemp)
+	$SSH_CONNECTION "cat '$SUPERSEDED_STATE' 2>/dev/null" </dev/null >"$STATE_FILE" || true
+
+	# Remote files a --delete would remove, e.g. `deleting public/build/main-abc.js`
+	DELETED=$(cd "$LOCAL_ROOT_DIR" && "$RSYNC_BIN" --dry-run -av --no-g --no-o --delete --relative \
+		-e "$SSH_COMMAND" --filter="merge $IGNORE_FILE" \
+		"${KEEP_PATHS[@]}" "$REMOTE_SSH:$REMOTE_ROOT_DIR" | sed -n 's/^deleting //p')
+
+	# Files still within their retention, with the epoch they were first superseded
+	SUPERSEDED_KEPT=$(KEEP="$KEEP_SUPERSEDED" awk -v now="$NOW" -v state="$STATE_FILE" '
+		BEGIN {
+			n = split(ENVIRON["KEEP"], lines, "\n")
+			for (i = 1; i <= n; i++) { days[i] = lines[i]; sub(/ .*/, "", days[i]); paths[i] = substr(lines[i], length(days[i]) + 2) }
+			while ((getline line < state) > 0) { epoch = line; sub(/ .*/, "", epoch); since[substr(line, length(epoch) + 2)] = epoch }
+		}
+		/\/$/ { next }
+		{
+			for (i = 1; i <= n; i++) {
+				if (index($0, paths[i] "/") != 1) continue
+				epoch = ($0 in since) ? since[$0] : now
+				if (now - epoch < days[i] * 86400) print epoch " " $0
+				break
+			}
+		}' <<<"$DELETED")
+	rm -f "$STATE_FILE"
+
+	SUPERSEDED_KEPT_COUNT=$(grep -c . <<<"$SUPERSEDED_KEPT" || true)
+	SUPERSEDED_PRUNED_COUNT=$(($(grep -c '[^/]$' <<<"$DELETED" || true) - SUPERSEDED_KEPT_COUNT))
+	[ -n "$SUPERSEDED_KEPT" ] || return 0
+
+	# Protect the kept files. They don't exist locally, so they can't collide with the file list (see buildProtectFilters).
+	# Not their folders: expired files next to them would stay
+	SUPERSEDED_FILTER=$(mktemp)
+	cut -d' ' -f2- <<<"$SUPERSEDED_KEPT" | sed 's/[[*?\\]/\\&/g; s|^|P /|' >"$SUPERSEDED_FILTER"
+	PROTECT_FILTERS+=("--filter=merge $SUPERSEDED_FILTER")
+}
+
+# Filter out folders that only stay because of kept superseded files
+function withoutSupersededDirs() {
+	KEPT="${SUPERSEDED_KEPT:-}" awk 'BEGIN { n = split(ENVIRON["KEPT"], kept, "\n"); for (i = 1; i <= n; i++) sub(/^[0-9]+ /, "", kept[i]) }
+		{ for (i = 1; i <= n; i++) if (index(kept[i], $0 "/") == 1) next; print }'
+}
+
+# Log how many superseded files are kept and pruned. Usage: logSuperseded [dry]
+function logSuperseded() {
+	[ -n "$KEEP_SUPERSEDED" ] || return 0
+	if [ "${1:-}" = dry ]; then
+		log "🗃️  Would keep ${BLUE}$SUPERSEDED_KEPT_COUNT${NC} and prune ${BLUE}$SUPERSEDED_PRUNED_COUNT${NC} superseded files at $PRETTY_REMOTE_ENV"
+	else
+		logSuccess "Kept ${BLUE}$SUPERSEDED_KEPT_COUNT${NC} and pruned ${BLUE}$SUPERSEDED_PRUNED_COUNT${NC} superseded files at $PRETTY_REMOTE_ENV"
+	fi
+}
+
+# Store the kept superseded files, so their retention keeps counting from when they were first superseded
+function saveSuperseded() {
+	[ -n "$KEEP_SUPERSEDED" ] || return 0
+	{ [ -z "$SUPERSEDED_KEPT" ] || printf '%s\n' "$SUPERSEDED_KEPT"; } |
+		$SSH_CONNECTION "mkdir -p '$(dirname "$SUPERSEDED_STATE")' && cat > '$SUPERSEDED_STATE'"
 }
 
 # Human-readable age of a unix timestamp, e.g. "3 hours ago"

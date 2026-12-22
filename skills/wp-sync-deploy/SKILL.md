@@ -45,6 +45,7 @@ Returns a typed `Hirasso\WPSyncDeploy\Config`. Keep the example's docblock and i
   - Typical candidates in build-tool projects: source dirs (`assets-src`), build scripts (`build.mjs`, not covered by the `*.config.mjs` default), vendored tarballs, agent/dev docs (`AGENTS.md`, `CONTEXT.md`).
   - Keep `composer.json` deployable: plugins and themes may read it at runtime.
   - Check the `IGNORE_RULES` in the validation output (below).
+- `keepSuperseded`: theme/plugin with hashed or chunked build files (e.g. `build/main-<hash>.js`, lazy-loaded chunks) and a page cache (WP Super Cache, Cloudflare etc.) → add `keepSuperseded: [new KeepSuperseded(path: '<build dir>')]` to each remote, so cached HTML doesn't request deleted files (see README's Keep superseded build files section). Ask about `days` (default 7) only if the page cache lives longer.
 - Secrets (http auth) → `getenv('…') ?: null`, never literal. Tell the user where to set the variable (shell, or `.ddev/.env.web` for DDEV) and write it there only after asking.
 - Commit the file. Never gitignore it.
 - Validate: `vendor/bin/wp-sync-deploy config validate` prints the resolved config and checks local paths and each remote (SSH, root, PHP, WP-CLI, URLs). Without SSH access: `--local`.

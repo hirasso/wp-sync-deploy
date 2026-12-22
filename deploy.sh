@@ -110,6 +110,7 @@ if [ -n "${COMPOSER_DIR+x}" ]; then
 fi
 
 prepareSnapshot
+prepareSuperseded
 
 case $DEPLOY_MODE in
 
@@ -135,6 +136,7 @@ dry)
     deployVendor --dry-run 2>&1 | tee "$VENDOR_RSYNC_LOG"
     logLine
   fi
+  logSuperseded dry
   [ -n "$SNAPSHOT_DIR" ] && log "📸 Would take a snapshot at ${BLUE}$PRETTY_SNAPSHOT_DIR${NC}"
   log "🔥 Would clear the cache at $PRETTY_REMOTE_ENV"
   log "🌍 Would run a smoke test at $PRETTY_REMOTE_ENV"
@@ -190,6 +192,8 @@ run)
 
   FILES_CHANGED_AT=$(date +%s)
   saveAddedFiles
+  saveSuperseded
+  logSuperseded
 
   logLine
   logSuccess "${GREEN}${BOLD}[ LIVE ]${NORMAL}${NC} Deploy to $PRETTY_REMOTE_ENV completed"

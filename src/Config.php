@@ -27,7 +27,15 @@ final readonly class Config
         public ?Git $git = new Git(),
         public ?Composer $composer = null,
         public Ignore $ignore = new Ignore(),
-    ) {}
+    ) {
+        foreach ([$production, $staging] as $remote) {
+            foreach ($remote->keepSuperseded ?? [] as $keep) {
+                if (!$paths->contains($keep->path)) {
+                    throw new InvalidArgumentException("keepSuperseded path must be inside the deploy paths: '$keep->path'");
+                }
+            }
+        }
+    }
 
     /** Export as shell variables, to be eval'd by bash */
     public function toShell(): string
@@ -101,6 +109,10 @@ final readonly class Config
             "{$prefix}PHP_BINARY" => $remote->phpBinary,
             "{$prefix}DEPLOY_STRATEGY" => $remote->deployStrategy->value,
             "{$prefix}KEEP_SNAPSHOTS" => $remote->keepSnapshots,
+            "{$prefix}KEEP_SUPERSEDED" => implode("\n", array_map(
+                fn (KeepSuperseded $keep) => "$keep->days $keep->path",
+                $remote->keepSuperseded,
+            )),
         ];
     }
 }
@@ -143,6 +155,7 @@ final readonly class Remote
      * @param DeployStrategy $deployStrategy Conservative runs all preflight checks, risky skips most of them
      * @param string|null $httpAuth HTTP authentication, e.g. 'username:password' (optional)
      * @param int $keepSnapshots Snapshots of files and database taken before each deploy, for rollbacks. 0 disables them
+     * @param KeepSuperseded[] $keepSuperseded Folders where files removed locally (e.g. old hashed build files) stay on the remote for a while
      */
     public function __construct(
         public string $url,
@@ -153,12 +166,45 @@ final readonly class Remote
         public DeployStrategy $deployStrategy = DeployStrategy::Conservative,
         public ?string $httpAuth = null,
         public int $keepSnapshots = 2,
+        public array $keepSuperseded = [],
     ) {
         $this->validateUrl($url);
         validateAbsolutePath($rootDir, 'rootDir');
         validateNotEmpty($ssh, 'ssh');
         if ($keepSnapshots < 0) {
             throw new InvalidArgumentException("keepSnapshots must not be negative: $keepSnapshots");
+        }
+        foreach ($keepSuperseded as $keep) {
+            if (!$keep instanceof KeepSuperseded) {
+                throw new InvalidArgumentException('keepSuperseded must only contain new KeepSuperseded(…)');
+            }
+        }
+    }
+}
+
+/**
+ * Keep files in a folder on the remote for a while after they were removed locally,
+ * e.g. hashed build files still requested by cached HTML
+ */
+final readonly class KeepSuperseded
+{
+    public string $path;
+
+    /**
+     * @param string $path The folder, relative to the root dir, e.g. 'web/app/themes/my-theme/build'. Must be inside the deploy paths
+     * @param int $days How long to keep superseded files, counted from the first deploy without them
+     */
+    public function __construct(
+        string $path,
+        public int $days = 7,
+    ) {
+        $this->path = trim($path, '/');
+        validateNotEmpty($this->path, 'keepSuperseded path');
+        if (in_array('..', explode('/', $this->path), true)) {
+            throw new InvalidArgumentException("keepSuperseded path must not contain '..': '$path'");
+        }
+        if ($days < 1) {
+            throw new InvalidArgumentException("keepSuperseded days must be positive: $days");
         }
     }
 }
@@ -182,6 +228,27 @@ final readonly class Paths
     ) {
         validateNotEmpty($wpContent, 'wpContent');
         validateNotEmpty($wpCore, 'wpCore');
+    }
+
+    /** Whether a path equals or is nested inside a deploy path */
+    public function contains(string $path): bool
+    {
+        $content = trim($this->wpContent, '/');
+        $deployPaths = [
+            $this->wpCore,
+            "$content/plugins",
+            "$content/themes",
+            "$content/mu-plugins",
+            "$content/languages",
+            ...$this->additional,
+        ];
+        foreach ($deployPaths as $deployPath) {
+            $deployPath = trim($deployPath, '/');
+            if ($path === $deployPath || str_starts_with($path, "$deployPath/")) {
+                return true;
+            }
+        }
+        return false;
     }
 }
 
