@@ -45,7 +45,9 @@ Returns a typed `Hirasso\WPSyncDeploy\Config`. Keep the example's docblock and i
   - Typical candidates in build-tool projects: source dirs (`assets-src`), build scripts (`build.mjs`, not covered by the `*.config.mjs` default), vendored tarballs, agent/dev docs (`AGENTS.md`, `CONTEXT.md`).
   - Keep `composer.json` deployable: plugins and themes may read it at runtime.
   - Check the `IGNORE_RULES` in the validation output (below).
-- `keepSuperseded`: theme/plugin with hashed or chunked build files (e.g. `build/main-<hash>.js`, lazy-loaded chunks) and a page cache (WP Super Cache, Cloudflare etc.) → add `keepSuperseded: [new KeepSuperseded(path: '<build dir>')]` to each remote, so cached HTML doesn't request deleted files (see README's Keep superseded build files section). Ask about `days` (default 7) only if the page cache lives longer.
+- `keepSuperseded`: theme/plugin with hashed or chunked build files (e.g. `build/main-<hash>.js`, a `manifest.json` mapping entries to hashed names, lazy-loaded chunks) → add `keepSuperseded: [new KeepSuperseded(path: '<build dir>')]` to each remote, without asking, so stale HTML doesn't request deleted files (see README's Keep superseded build files section). Stale HTML comes from page caches (WP Super Cache, Cloudflare etc.), the back/forward cache and tabs opened before the deploy, so a page cache isn't required. Fixed file names with `?v=` only: skip it. Ask about `days` (default 7) only if a page cache lives longer.
+  - `path` must exist locally and lie inside the deployed paths, else the deploy stops: build in the `prepare` callback (step 5), so a fresh checkout deploys too.
+  - A deploy from a checkout without the old build files (CI, a fresh worktree) still keeps them: the remote tracks superseded files, not the local folder.
 - Secrets (http auth) → `getenv('…') ?: null`, never literal. Tell the user where to set the variable (shell, or `.ddev/.env.web` for DDEV) and write it there only after asking.
 - Commit the file. Never gitignore it.
 - Validate: `vendor/bin/wp-sync-deploy config validate` prints the resolved config and checks local paths and each remote (SSH, root, PHP, WP-CLI, URLs). Without SSH access: `--local`.
@@ -56,6 +58,11 @@ Returns a typed `Hirasso\WPSyncDeploy\Config`. Keep the example's docblock and i
 - `<public>/favicon.ico` exists → add it to `additional`.
 - No `production:` in the config → `production: null`.
 - `git: false` → `git: null`.
+- Hashed build files → `keepSuperseded` (step 3).
+
+## Updating within 5.x
+
+- Crossing 5.4 (first version with `keepSuperseded`): check the step 3 `keepSuperseded` bullet.
 
 ## Upgrading from 2.x
 
